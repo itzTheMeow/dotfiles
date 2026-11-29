@@ -272,6 +272,26 @@
         "type": "github"
       }
     },
+    "ios-apt": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795922660,
+        "narHash": "sha256-B/i/Un/VTydqas1sXjdYGoIqA69lPD24/oVV7q1At54=",
+        "ref": "refs/heads/master",
+        "rev": "d55825a5837ea22f7b339cba33e33a3cc3e1810a",
+        "revCount": 37,
+        "type": "git",
+        "url": "https://forge.xela.codes/xela/ios-apt.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://forge.xela.codes/xela/ios-apt.git"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -488,6 +508,7 @@
         "flake-utils": "flake-utils",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
+        "ios-apt": "ios-apt",
         "nix-darwin": "nix-darwin",
         "nix-vscode-extensions": "nix-vscode-extensions",
         "nixpkgs": "nixpkgs_3",

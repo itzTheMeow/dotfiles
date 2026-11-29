@@ -58,6 +58,7 @@ let
     overlays = [
       # overlays from inputs
       inputs.copyparty.overlays.default
+      inputs.ios-apt.overlays.default
       inputs.nix-vscode-extensions.overlays.default
       inputs.timefinder-electron.overlays.default
       # expose nixpkgs-unstable so overlays can use `final.unstable`

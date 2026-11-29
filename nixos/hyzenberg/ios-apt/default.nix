@@ -5,7 +5,6 @@
   ...
 }:
 let
-  ios-apt = pkgs.callPackage ./package.nix { };
   subdomain = "apt";
 in
 {
@@ -14,7 +13,7 @@ in
   services.nginx.virtualHosts."${subdomain}.${xelib.domain}" = {
     addSSL = true;
     enableACME = true;
-    root = "${ios-apt}";
+    root = "${pkgs.ios-apt}";
     # enable file index and 404 page
     locations."/".extraConfig = ''
       autoindex on;
