@@ -32,7 +32,7 @@
           "nixpkgs"
         ],
         "systems": "systems_3",
-        "treefmt-nix": "treefmt-nix_2"
+        "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
         "lastModified": 1778446047,
@@ -276,14 +276,16 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "rust-overlay": "rust-overlay",
+        "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1795922660,
-        "narHash": "sha256-B/i/Un/VTydqas1sXjdYGoIqA69lPD24/oVV7q1At54=",
+        "lastModified": 1795925631,
+        "narHash": "sha256-P1rukXtJN0J9rXmQPXyGf0lNbnv5dS/wNemqLSFhaFE=",
         "ref": "refs/heads/master",
-        "rev": "d55825a5837ea22f7b339cba33e33a3cc3e1810a",
-        "revCount": 37,
+        "rev": "771abb83e25f7dac7ef33a9f1c30aa724a535715",
+        "revCount": 45,
         "type": "git",
         "url": "https://forge.xela.codes/xela/ios-apt.git"
       },
@@ -519,8 +521,29 @@
         "plasma-manager": "plasma-manager",
         "sops-nix": "sops-nix",
         "timefinder-electron": "timefinder-electron",
-        "treefmt-nix": "treefmt-nix_3",
+        "treefmt-nix": "treefmt-nix_4",
         "vscode-server-fix": "vscode-server-fix"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "ios-apt",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "sops-nix": {
@@ -637,6 +660,27 @@
     "treefmt-nix_2": {
       "inputs": {
         "nixpkgs": [
+          "ios-apt",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795894162,
+        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_3": {
+      "inputs": {
+        "nixpkgs": [
           "timefinder-electron",
           "bun2nix",
           "nixpkgs"
@@ -656,7 +700,7 @@
         "type": "github"
       }
     },
-    "treefmt-nix_3": {
+    "treefmt-nix_4": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
