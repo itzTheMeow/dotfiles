@@ -83,6 +83,18 @@ in
         args = [ "acp" ];
       };
 
+      xdg.configFile."opencode/cli.json".text = builtins.toJSON {
+        "$schema" = "https://opencode.ai/v2/cli.json";
+        # expand all thinking by default
+        session.thinking = "show";
+        mini.thinking = "show";
+        # prefs previously set
+        #session.sidebar = "auto";
+        #session.scrollbar = false;
+        #animations = true;
+        #diffs.wrap = "word";
+      };
+
       catppuccin.opencode.enable = true;
     })
   ];
