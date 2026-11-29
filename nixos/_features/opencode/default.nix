@@ -88,6 +88,7 @@ in
         # expand all thinking by default
         session.thinking = "show";
         mini.thinking = "show";
+        session.verbosity = "medium";
         # prefs previously set
         #session.sidebar = "auto";
         #session.scrollbar = false;
