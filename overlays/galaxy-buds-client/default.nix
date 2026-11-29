@@ -29,5 +29,15 @@ in
       rev = "85dfc8bb39fc45d3c30ecf71ab2c663fb1d41729";
       hash = "sha256-tOWndSMLp8eAXDhE/ajiv0AY91JvhhxjkY/vduQE/Oo=";
     };
+    # global.json pins the SDK to stable 11.0.100, but nixpkgs still ships
+    # the 11.0.100-rc.3 SDK on the pinned nixos-26.05 (upstream breakage
+    # blocks bumping). dotnet's host rejects a stable pin against a
+    # prerelease install even with allowPrerelease=true, while resolving
+    # fine with no pin at all. Drop it: the nix env has exactly one SDK
+    # installed (the wrapped one), so resolution is deterministic for both
+    # GA and RC installs.
+    postPatch = (old.postPatch or "") + ''
+      rm -f global.json
+    '';
   });
 }
