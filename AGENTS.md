@@ -112,6 +112,12 @@ NixOS configuration for personal machines.
   concise note to this file so future agents don't have to rediscover it. Keep it short,
   accurate, and tied to the code it describes (path/line). If it's service-specific,
   leave it in the service's own config file instead (per the Conventions section above).
+- Shell calls start in the session's working directory (the repo root) — a failed `cd`
+  (e.g. into a wiped scratch dir) leaves the rest of the command's lines running right
+  there; guard scratch-dir work with `mkdir -p && cd` on one line, and prefer passing
+  `workdir` explicitly. (This bit us: a failed `cd /tmp/...pmtest` followed by
+  `cat > flake.nix` overwrote this flake's `flake.nix` and re-locked it — recoverable
+  only because both were committed.)
 - LUKS keyfiles on a separate filesystem: `boot.initrd.luks.devices.<name>.preOpenCommands` /
   `postOpenCommands` are **classic stage-1 only** — nixpkgs asserts them away on systemd stage 1
   (see `nixos/modules/system/boot/luksroot.nix` in nixpkgs). With systemd stage 1, mount the
@@ -167,3 +173,9 @@ NixOS configuration for personal machines.
     symlink (`hm.config.lib.file.mkOutOfStoreSymlink`, dangling-safe on fresh hosts) plus the
     storage path in `persist.orphanIgnore`, and make anything that deletes the file symlink-aware
     (`rm -f "$(readlink -f ...)"`) — see `nixos/_types/kde/{default,plasma.hm}.nix` (appletsrc).
+    Chain facts (verified against kconfig 6.26): the HM fake-drv indirection makes the link
+    multi-hop (`~/.config/x` → `home-manager-files/x` → fake-drv → target) — kconfig resolves the
+    full chain and writes through it fine **as long as the final target exists**; through a
+    _dangling_ chain it exits "successfully" and silently drops every write, so anything that
+    deletes the target must recreate it (`touch`), and a boot-time tmpfiles `f` rule seeds it —
+    see the panels `preCMD` in plasma-manager and the tmpfiles rule in `_types/kde/default.nix`.

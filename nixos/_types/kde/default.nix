@@ -1,10 +1,14 @@
 {
   config,
   host,
+  lib,
   pkgs,
   xelib,
   ...
 }:
+let
+  appletsrc = "home/${host.username}/.config/plasma-org.kde.plasma.desktop-appletsrc";
+in
 {
   # actually enable kde
   services.displayManager.sddm.enable = true;
@@ -57,12 +61,16 @@
     # we need to persist this via a symlink so kconfig can write it
     (hm: {
       home.file.".config/plasma-org.kde.plasma.desktop-appletsrc".source =
-        hm.config.lib.file.mkOutOfStoreSymlink "${config.persist.ed.home.path}/home/${host.username}/.config/plasma-org.kde.plasma.desktop-appletsrc";
+        hm.config.lib.file.mkOutOfStoreSymlink "${config.persist.ed.home.path}/${appletsrc}";
     })
   ];
   # ignore this file from the orphan checker since its persisted a different way
   persist.orphanIgnore = [
-    "home/home/${host.username}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    "home/${appletsrc}"
+  ];
+  # ensure empty config file exists
+  systemd.tmpfiles.rules = lib.mkIf (config.persist.settings.device != null) [
+    "f ${config.persist.ed.home.path}/${appletsrc} 0644 ${host.username} users - -"
   ];
 
   /*
