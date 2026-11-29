@@ -1,16 +1,15 @@
-#TODO:pr https://github.com/timschneeb/GalaxyBudsClient/pull/750
+#TODO:pr - theres no pr but needs bumped to unstable once a release is made
 final: prev:
 let
   base = prev.galaxy-buds-client.override {
-    # the PR is based on master, whose global.json pins SDK 10.0.300, but
-    # nixpkgs ships 10.0.1xx. Use sdk_10_0_4xx (present in both nixos-26.05
-    # and nixos-unstable) and relax global.json's rollForward to latestFeature
-    # so the 4xx band satisfies the 10.0.300 requirement.
+    # master targets net11.0 and global.json pins SDK 11.0.100, which nixpkgs
+    # ships as the stable sdk_11_0_1xx in both nixos-26.05 and nixos-unstable.
     dotnetCorePackages = prev.dotnetCorePackages // {
-      sdk_10_0_1xx = prev.dotnetCorePackages.sdk_10_0_4xx;
+      sdk_10_0_1xx = prev.dotnetCorePackages.sdk_11_0_1xx;
+      runtime_10_0 = prev.dotnetCorePackages.runtime_11_0;
     };
     # nugetDeps isn't a drv attr, so swap it through the buildDotnetModule
-    # call itself; deps were regenerated for the PR source via passthru.fetch-deps
+    # call itself; deps were regenerated for master via passthru.fetch-deps
     buildDotnetModule =
       attrs:
       prev.buildDotnetModule (
@@ -23,15 +22,12 @@ let
 in
 {
   galaxy-buds-client = base.overrideAttrs (old: {
+    version = "5.2.1-unstable-2026-11-21";
     src = final.fetchFromGitHub {
-      owner = "itzTheMeow";
+      owner = "timschneeb";
       repo = "GalaxyBudsClient";
-      rev = "5f9d8a647e30fef1e5a2fb372ab14d9fbe02ff52";
-      hash = "sha256-BlX7ixGoUj/WG4AsFOHuCv9XDFMrckjoRbsTFoomuTw=";
+      rev = "85dfc8bb39fc45d3c30ecf71ab2c663fb1d41729";
+      hash = "sha256-tOWndSMLp8eAXDhE/ajiv0AY91JvhhxjkY/vduQE/Oo=";
     };
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace global.json \
-        --replace-fail '"rollForward": "latestPatch"' '"rollForward": "latestFeature"'
-    '';
   });
 }
