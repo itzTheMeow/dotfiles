@@ -10,7 +10,7 @@ in
 {
   imports = [ ./apt-mirror.nix ];
 
-  services.nginx.virtualHosts."${subdomain}.${xelib.domain}" = {
+  /*services.nginx.virtualHosts."${subdomain}.${xelib.domain}" = {
     addSSL = true;
     enableACME = true;
     root = "${pkgs.ios-apt}";
@@ -19,7 +19,7 @@ in
       autoindex on;
       error_page 404 /404.html;
     '';
-  };
+  };*/
 
   dnszones.list.${xelib.domain}.subdomains.apt = with xelib.dns; pointHost hostname;
 }
