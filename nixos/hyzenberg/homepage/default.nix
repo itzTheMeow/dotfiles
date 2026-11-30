@@ -15,7 +15,7 @@ in
     port = 50983;
     enableProxy = true;
 
-    allowedHosts = [ "ipad4" ];
+    allowedHosts = [ "brayden" "brayden-cousin" "ipad4" ];
   };
 
   services.homepage-dashboard = {
