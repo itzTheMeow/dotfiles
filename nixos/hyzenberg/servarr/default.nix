@@ -18,6 +18,12 @@ let
         enableProxy = true;
 
         inherit description;
+        
+            allowedHosts = [
+      "brayden"
+      "brayden-cousin"
+      "ipad4"
+    ];
       };
 
       services.${name} = {
