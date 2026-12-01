@@ -5,18 +5,29 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 var (
-	ErrNotFound = errors.New("http 404")
-	ErrLocked   = errors.New("http 4xx locked")
+	ErrNotFound    = errors.New("http 404")
+	ErrLocked      = errors.New("http 4xx locked")
+	ErrRateLimited = errors.New("http 429 rate limited")
 )
+
+// hostThrottle is the shared rate-limit state for one upstream host: when
+// requests to it must pause until, and how many consecutive 429/503
+// responses have been seen (drives the escalating cooldown)
+type hostThrottle struct {
+	cooldownUntil time.Time
+	strikes       int
+}
 
 type Fetcher struct {
 	client *http.Client
@@ -25,6 +36,16 @@ type Fetcher struct {
 	// screening (requests and redirects); never seed it with URLs derived
 	// from upstream (repo content) — those stay screened
 	allowed map[string]bool
+
+	mu       sync.Mutex
+	throttle map[string]*hostThrottle
+	// rate knobs: cooldown starts at rateBase and doubles per consecutive
+	// strike, capped at rateMax; a request whose failure is a rate limit
+	// gets up to rateAttempts retries (instead of the caller's budget),
+	// paced entirely by the host cooldown
+	rateBase     time.Duration
+	rateMax      time.Duration
+	rateAttempts int
 }
 
 func NewFetcher(insecure bool) *Fetcher {
@@ -39,8 +60,12 @@ func NewFetcher(insecure bool) *Fetcher {
 		t.TLSClientConfig = clone
 	}
 	f := &Fetcher{
-		ua:      "xela-apt-mirror/1.0",
-		allowed: map[string]bool{},
+		ua:           "xela-apt-mirror/1.0",
+		allowed:      map[string]bool{},
+		throttle:     map[string]*hostThrottle{},
+		rateBase:     envDuration("APTM_RATE_BASE", 15*time.Second),
+		rateMax:      envDuration("APTM_RATE_MAX", 5*time.Minute),
+		rateAttempts: envInt("APTM_RATE_ATTEMPTS", 5),
 	}
 	// closed over so CheckRedirect sees later allowHost calls
 	f.client = &http.Client{
@@ -85,11 +110,115 @@ func (f *Fetcher) blockedHost(host string) bool {
 	return !f.allowed[strings.ToLower(host)]
 }
 
+// waitHost blocks until the host's rate-limit cooldown expires; all callers
+// (deb workers, depictions, icons) share one cooldown per host, so a
+// throttled upstream pauses every worker together instead of each hammering
+// independently
+func (f *Fetcher) waitHost(host string) {
+	f.mu.Lock()
+	var wait time.Duration
+	if th := f.throttle[host]; th != nil {
+		if d := time.Until(th.cooldownUntil); d > 0 {
+			wait = d
+		}
+	}
+	f.mu.Unlock()
+	if wait > 0 {
+		time.Sleep(wait)
+	}
+}
+
+// penalize records a 429/503 for the host: the cooldown escalates per
+// consecutive strike (rateBase × 2^(strikes-1), capped at rateMax), but a
+// larger Retry-After from the server always wins; the cooldown is capped at
+// rateMax so a hostile Retry-After cannot stall a run indefinitely
+func (f *Fetcher) penalize(host string, retryAfter time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	th := f.throttle[host]
+	if th == nil {
+		th = &hostThrottle{}
+		f.throttle[host] = th
+	}
+	th.strikes++
+	penalty := f.rateBase
+	for i := 1; i < th.strikes && penalty < f.rateMax; i++ {
+		penalty *= 2
+	}
+	if penalty > f.rateMax {
+		penalty = f.rateMax
+	}
+	cool := retryAfter
+	if penalty > cool {
+		cool = penalty
+	}
+	if cool > f.rateMax {
+		cool = f.rateMax
+	}
+	if until := time.Now().Add(cool); until.After(th.cooldownUntil) {
+		th.cooldownUntil = until
+	}
+}
+
+// reward clears a host's rate state after a successful response
+func (f *Fetcher) reward(host string) {
+	f.mu.Lock()
+	delete(f.throttle, host)
+	f.mu.Unlock()
+}
+
+// retryAfter parses a Retry-After header value: a second count or an
+// HTTP-date; anything else (including a date in the past) is 0
+func retryAfter(v string) time.Duration {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return 0
+	}
+	if secs, err := strconv.Atoi(v); err == nil {
+		if secs <= 0 {
+			return 0
+		}
+		return time.Duration(secs) * time.Second
+	}
+	if t, err := http.ParseTime(v); err == nil {
+		if d := time.Until(t); d > 0 {
+			return d
+		}
+	}
+	return 0
+}
+
+func envInt(name string, def int) int {
+	if v := os.Getenv(name); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+		log.Printf("env: bad %s %q, using %d", name, v, def)
+	}
+	return def
+}
+
 func (f *Fetcher) do(method, rawurl, accept string, retries int) (*http.Response, error) {
 	var lastErr error
-	for attempt := 0; attempt <= retries; attempt++ {
+	wasRate := false // previous attempt ended in a 429/503
+	for attempt := 0; ; attempt++ {
 		if attempt > 0 {
-			time.Sleep(time.Duration(attempt) * 3 * time.Second)
+			if !wasRate {
+				time.Sleep(time.Duration(attempt) * 3 * time.Second)
+			}
+			// rate-limited failures get an extended budget (rateAttempts
+			// retries instead of the caller's), paced by the host cooldown;
+			// any other failure ends the call
+			budget := retries
+			if wasRate {
+				budget = f.rateAttempts
+			}
+			if attempt > budget {
+				if wasRate {
+					return nil, fmt.Errorf("%s: %w", rawurl, ErrRateLimited)
+				}
+				return nil, lastErr
+			}
 		}
 		req, err := http.NewRequest(method, rawurl, nil)
 		if err != nil {
@@ -102,17 +231,21 @@ func (f *Fetcher) do(method, rawurl, accept string, retries int) (*http.Response
 		if f.blockedHost(req.URL.Host) {
 			return nil, fmt.Errorf("%s: internal host %q blocked", rawurl, req.URL.Host)
 		}
+		// wait out a host-wide rate-limit cooldown before sending
+		f.waitHost(req.URL.Host)
 		req.Header.Set("User-Agent", f.ua)
 		if accept != "" {
 			req.Header.Set("Accept", accept)
 		}
 		resp, err := f.client.Do(req)
 		if err != nil {
+			wasRate = false
 			lastErr = fmt.Errorf("%s: %w", rawurl, err)
 			continue
 		}
 		switch resp.StatusCode {
 		case http.StatusOK:
+			f.reward(req.URL.Host)
 			return resp, nil
 		case http.StatusNotFound, http.StatusGone:
 			resp.Body.Close()
@@ -122,7 +255,9 @@ func (f *Fetcher) do(method, rawurl, accept string, retries int) (*http.Response
 			return nil, fmt.Errorf("%s: %w", rawurl, ErrLocked)
 		case http.StatusTooManyRequests, http.StatusServiceUnavailable:
 			resp.Body.Close()
+			f.penalize(req.URL.Host, retryAfter(resp.Header.Get("Retry-After")))
 			lastErr = fmt.Errorf("%s: %s", rawurl, resp.Status)
+			wasRate = true
 			continue
 		default:
 			body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -130,7 +265,6 @@ func (f *Fetcher) do(method, rawurl, accept string, retries int) (*http.Response
 			return nil, fmt.Errorf("%s: %s: %s", rawurl, resp.Status, body)
 		}
 	}
-	return nil, lastErr
 }
 
 func (f *Fetcher) Fetch(rawurl string) ([]byte, string, error) {

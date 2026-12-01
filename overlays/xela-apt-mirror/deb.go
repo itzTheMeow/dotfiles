@@ -60,17 +60,22 @@ func makeSymlink(dest, target string) error {
 }
 
 func applyFetchError(st *debStatus, reqURL string, err error) {
-	var notFound, locked bool
+	var notFound, locked, rateLimited bool
 	if errors.Is(err, ErrNotFound) {
 		notFound = true
 	} else if errors.Is(err, ErrLocked) {
 		locked = true
+	} else if errors.Is(err, ErrRateLimited) {
+		rateLimited = true
 	}
 	switch {
 	case notFound:
 		st.state, st.reason = statusMissing, "404"
 	case locked:
 		st.state, st.reason = statusLocked, "paid or auth-required"
+	case rateLimited:
+		st.state, st.reason = statusMissing, "429 rate limited"
+		log.Printf("deb %s: rate limited by upstream, will retry next run", reqURL)
 	default:
 		st.state, st.reason = statusMissing, strings.TrimSpace(strings.TrimPrefix(err.Error(), reqURL+": "))
 	}

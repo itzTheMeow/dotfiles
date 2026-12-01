@@ -220,6 +220,7 @@ in
     description = "Mirror legacy iOS apt repositories";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
+    environment.APTM_WATCHDOG_MAX = "4h";
     serviceConfig = {
       Type = "oneshot";
       ExecStartPre = [
