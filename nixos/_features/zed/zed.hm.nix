@@ -31,6 +31,7 @@
       "scss"
       "stylus"
       "mjml"
+      "typst"
       # icon theme
       "vscode-great-icons"
     ];
