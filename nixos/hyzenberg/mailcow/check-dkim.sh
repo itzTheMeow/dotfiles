@@ -15,7 +15,7 @@ problem() {
   problems+=("$*")
 }
 
-redisPass="$(grep -E '^REDISPASS=' "${mailcowConf}" | cut -d= -f2-)"
+redisPass="$(grep -E '^REDISPASS=' "${mailcowConf}" | cut -d= -f2- || true)"
 [ -n "${redisPass}" ] || {
   echo "DKIM CHECK FAILED: no REDISPASS in ${mailcowConf}" >&2
   exit 1
@@ -50,8 +50,9 @@ while IFS= read -r domain; do
     continue
   fi
 
-  # the key published in DNS (TXT may be split into multiple quoted strings)
-  dnsB64="$(dig +tcp +short TXT "${selector}._domainkey.${domain}" 2>/dev/null | tr -d '" ' | tr -d '\n' | grep -oE 'p=[A-Za-z0-9+/=]+' | sed 's/^p=//' | tr -d '\n')"
+  # the key published in DNS (TXT may be split into multiple quoted strings;
+  # `|| true` so a missing record doesn't trip errexit from writeShellApplication)
+  dnsB64="$(dig +tcp +short TXT "${selector}._domainkey.${domain}" 2>/dev/null | tr -d '" ' | tr -d '\n' | grep -oE 'p=[A-Za-z0-9+/=]+' | sed 's/^p=//' | tr -d '\n' || true)"
   if [ -z "${dnsB64}" ]; then
     problem "${domain}: no DKIM record at ${selector}._domainkey.${domain} in DNS"
     continue
