@@ -14,7 +14,8 @@ fail() {
 }
 
 # published record: "usage selector matching HASH" (dig may wrap the long hash)
-read -r usage _ _ h1 h2 h3 <<<"$(timeout 5 dig +short "TLSA" "_25._tcp.${domain}" 2>/dev/null | head -n1)"
+# +tcp: the UDP path via the local resolver can drop wrapped TXT strings
+read -r usage _ _ h1 h2 h3 <<<"$(timeout 5 dig +tcp +short "TLSA" "_25._tcp.${domain}" 2>/dev/null | head -n1)"
 hash="${h1}${h2}${h3}"
 [ -n "${hash:-}" ] || fail "no TLSA record at _25._tcp.${domain}"
 [ "${usage}" = "2" ] || fail "TLSA usage changed to ${usage} (expected 2/dane-ta)"

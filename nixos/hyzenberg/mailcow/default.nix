@@ -18,6 +18,15 @@ let
   };
 
   updateModule = import ./update.nix { inherit config lib pkgs; };
+
+  # env for checker services
+  home = "/home/${host.username}";
+  Environment = [
+    "HOME=${home}"
+    "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
+    "NTFY_TOPIC=${config.environment.sessionVariables.NTFY_TOPIC}"
+    "NTFY_TAGS=mail"
+  ];
 in
 lib.mkMerge [
   updateModule
@@ -44,7 +53,6 @@ lib.mkMerge [
     # nightly check that the DANE-TA pin still matches the served chain
     systemd.services.mailcow-dane-check =
       let
-        home = "/home/${host.username}";
         daneCheck = pkgs.writeShellApplication {
           name = "check-dane";
           runtimeInputs = with pkgs; [
@@ -64,12 +72,7 @@ lib.mkMerge [
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${daneCheck}/bin/check-dane ${app.domain}";
-          Environment = [
-            "HOME=${home}"
-            "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
-            "NTFY_TOPIC=${config.environment.sessionVariables.NTFY_TOPIC}"
-            "NTFY_TAGS=mail"
-          ];
+          inherit Environment;
         };
       };
     systemd.timers.mailcow-dane-check = {
@@ -77,6 +80,41 @@ lib.mkMerge [
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = "*-*-* 00:00:00";
+        Persistent = true;
+      };
+    };
+
+    systemd.services.mailcow-dkim-check =
+      let
+        dkimCheck = pkgs.writeShellApplication {
+          name = "check-dkim";
+          runtimeInputs = with pkgs; [
+            coreutils
+            docker
+            dnsutils
+            gawk
+            gnused
+            ntfy-sh
+            openssl
+          ];
+          text = builtins.readFile ./check-dkim.sh;
+        };
+      in
+      {
+        description = "Verify DNS DKIM keys match rspamd signing keys";
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${dkimCheck}/bin/check-dkim";
+          inherit Environment;
+        };
+      };
+    systemd.timers.mailcow-dkim-check = {
+      description = "Nightly DKIM key check (DNS vs rspamd signing keys)";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "*-*-* 02:00:00";
         Persistent = true;
       };
     };
