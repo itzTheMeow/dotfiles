@@ -11,6 +11,6 @@ let
 in
 {
   inherit host;
-  system = config.nixpkgs.system;
+  system = config.nixpkgs.stdenv.hostPlatform.system;
   derived = config.trackPackages.derived or [ ];
 }
