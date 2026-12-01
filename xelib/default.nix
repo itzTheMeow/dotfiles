@@ -118,7 +118,7 @@ rec {
     # utils for mailcow domains
     mailcow =
       {
-        dkimKey ? "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzsxfjyNq5ZCtD+k/A3pFGw7mAqjuEZwMYXC4vKDLq8ZPK7qOSKgIHk7qdAHw3OY+6C23GzlbGgUNEmLbQziPFdLU3QXRFKFQCy3Aw9M+9aMfr2ON9rE1PmbL8ob7iKZp3kqurh1E0uK3PLiFeYIajE5uFZMoVx0ju92f7/GI3xq8dDVnxuJpnR5kUKiehi/lZ32iCFsL9WO4P8x0wrZGsBaTXiFvQMvCDcNvqNSuhLWb18BafOdSLYXFPy4XZgkFpft5rVQf1s/tv0INwPO2/ojm8bQjdinQqb4+x6iFGOHW5dAw7RmnD8QMphOf6sCWTf7s+YZYl9AA6RHI4gXgoQIDAQAB",
+        dkimKey,
         spfAllowed ? [
           "a"
           "mx"

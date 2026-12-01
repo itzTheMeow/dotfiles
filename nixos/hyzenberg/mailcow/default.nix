@@ -133,7 +133,9 @@ lib.mkMerge [
             "_carddavs._tcp".TXT = [ (txt "path=/SOGo/dav/") ];
           };
         }
-        (mailcow { })
+        (mailcow {
+          dkimKey = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4jfJcUS5R4jBnpASGygt/ZSo6vq8Un6CPpv2cpo/hODH9nfUqqBaby19kcZRvvd6WZ2ubgkEJ61oW0zldS4Xa40LbXk8vCprZ611K0D1eOZHFymc5sXrdpmkqrUsAJSuIFnKkiAYUTmqwgQ+Q6stiRAYk5mxk/mvPWevzRvsCmVu+2BL8Sq1kRt5oZJ0WfK4Mm37L9789azyRDDz47JBcH6doL5g82yUJmD5H9rk42uPUYoq9OnZQ0vJQzysCunbxsspL33zUgazTXlqvoz9IZHbUMsdftZmBQajz2vOqVrtgAwAsmXa0qFFYuOorgEEQ6AT/kj7Gz8kE+BAekTHbQIDAQAB";
+        })
       ];
 
     # add autoconfig/autodiscover to the ssl/proxy
