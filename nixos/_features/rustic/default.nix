@@ -27,10 +27,21 @@ let
     flynn = {
       source = "/z";
       password = "op://Private/lfnh7z2hy74wewuw2tqdrxfhsq/password";
+      ignore = [ "/z/cache" ];
     };
     hyzenberg = {
       source = "/";
       password = "op://Private/o3c3kzrri5dlyphag2smig3vpa/password";
+      ignore = [
+        "/var/lib/forgejo/data/repo-archive"
+        "/var/cache/downloads"
+        "/var/lib/downloads-archive"
+        "/var/lib/recoll"
+
+        "/z/lib/var/lib/forgejo/data/repo-archive"
+        "/z/lib/var/lib/downloads-archive"
+        "/z/lib/var/lib/recoll"
+      ];
     };
     ehrman = {
       source = "/";
@@ -54,6 +65,10 @@ let
     ipadpro = {
       source = "/mnt/ipad";
       password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
+      ignore = [
+        "/mnt/ipad/Library/Audio/Tunings"
+        "/mnt/ipad/System"
+      ];
       /*
         rclone = {
           remote = "ipad:/";
@@ -75,6 +90,7 @@ let
     name:
     {
       source,
+      ignore ? null,
       asPath ? null,
       rclone ? null,
       extra ? { },
@@ -96,9 +112,13 @@ let
       backup = {
         host = name;
         glob-files = [
-          "${./globs/default.glob}"
+          "${./default.glob}"
         ]
-        ++ lib.optional (builtins.pathExists (./globs + "/${name}.glob")) "${./globs/${name}.glob}";
+        ++ lib.optional (ignore != null) (
+          pkgs.writeText "rustic-${name}-ignore.glob" (
+            lib.concatMapStringsSep "\n" (item: "!${item}") ignore + "\n"
+          )
+        );
         snapshots = [
           (
             {
@@ -184,7 +204,7 @@ in
         };
         backup = {
           host = "backblaze";
-          glob-files = [ "${./globs/default.glob}" ];
+          glob-files = [ "${./default.glob}" ];
           snapshots = [
             {
               sources = [ "/mnt/pcloud" ];
