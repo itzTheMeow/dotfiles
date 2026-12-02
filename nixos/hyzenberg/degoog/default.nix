@@ -68,8 +68,10 @@ in
       DEGOOG_WIZARD = false;
       DEGOOG_VALKEY_URL = "redis://127.0.0.1:${toString app.details.valkeyPort}";
       LOG_LEVEL = "info";
+      DEGOOG_CURL_IMPERSONATE_LIB = "${pkgs.curl-impersonate}/lib/libcurl-impersonate.so";
     };
   };
+  systemd.services.degoog.path = [ pkgs.curl-impersonate ];
   systemd.services.degoog.after = [
     "degoog-settings.service"
     "tailscale-online.service"
