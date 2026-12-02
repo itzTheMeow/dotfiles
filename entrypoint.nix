@@ -207,9 +207,7 @@ let
             inherit xelib;
           };
           home-manager.sharedModules = home-manager-modules ++ hmModules;
-          home-manager.users.root = ./home/common;
-          home-manager.users.${extras.host.username} =
-            if homeDir == null then ./home/common else homeDir + "/${hostname}.nix";
+          home-manager.users.${extras.host.username} = homeDir + "/${hostname}.nix";
         }
       ]
       ++ nixosModules;
