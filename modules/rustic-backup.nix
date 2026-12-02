@@ -120,7 +120,7 @@ in
           type = types.nullOr types.str;
           default = null;
           description = ''
-            Random subset of pack files to read+verify per run (e.g. `"1%"`,
+            Random subset of pack files to read+verify per run (e.g. `"5%"`,
             requires `--read-data`). Null checks structure only.
           '';
         };

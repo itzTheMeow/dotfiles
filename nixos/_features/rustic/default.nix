@@ -158,7 +158,7 @@ in
     scheduler = {
       enable = true;
       frequency = host.backupFrequency;
-      check.readDataSubset = "1%";
+      check.readDataSubset = "5%";
       extraEnv = {
         # required by the hooks
         NTFY_CONFIG = "/home/${host.username}/.config/ntfy/client.yml";
