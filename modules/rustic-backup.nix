@@ -125,6 +125,55 @@ in
           '';
         };
       };
+      prune = {
+        # on by default: prune snapshots after every successful check. Runs
+        # lock-free (`--prune` only marks packs; the next run ≥23h later
+        # physically deletes them), so a parallel backup is always safe.
+        #
+        # The retention layers (for the default 6h schedule):
+        #   keep-within 3d  - every snapshot of the last 3 days (12 runs)
+        #   keep-daily 7    - last snapshot of each day, but only days 4-7
+        #                     (days 1-3 are already covered by keep-within)
+        #   keep-weekly 4   - last snapshot of each week, i.e. the newest
+        #                     backup of each week for the past month
+        #                     (weeks 1-3 are subsumed by the daily keeps)
+        #   keep-monthly 6  - last snapshot of each month, reaching back
+        #                     half a year (recent months are subsumed by
+        #                     the weekly keeps)
+        # i.e. dense recent history for disaster recovery, thinning to
+        # week- and month-granularity further back.
+        enable = mkEnableOption "post-check snapshot prune" // {
+          default = true;
+        };
+        keepWithin = mkOption {
+          type = types.nullOr types.str;
+          default = "3d";
+          # every run within the window, regardless of daily/weekly buckets
+          description = "Keep every snapshot within this duration (e.g. ``3d``).";
+        };
+        keepDaily = mkOption {
+          type = types.nullOr types.int;
+          default = 7;
+          # snapshots within keep-within already count toward this, so the
+          # layer effectively extends daily granularity past that window
+          description = "Keep the last snapshot of each day, for this many days back.";
+        };
+        keepWeekly = mkOption {
+          type = types.nullOr types.int;
+          default = 4;
+          description = "Keep the last snapshot of each week, for this many weeks back.";
+        };
+        keepMonthly = mkOption {
+          type = types.nullOr types.int;
+          default = 6;
+          description = "Keep the last snapshot of each month, for this many months back.";
+        };
+        extraPruneFlags = mkOption {
+          type = types.listOf types.str;
+          default = [ ];
+          description = "Extra flags for the `forget --prune` run (e.g. `--max-repack`).";
+        };
+      };
     };
   };
 
@@ -177,23 +226,62 @@ in
         cfg.scheduler.check.readDataSubset != null
       ) "--read-data --read-data-subset=${cfg.scheduler.check.readDataSubset}";
 
+      # snapshot retention for the post-check prune; null entries are skipped
+      pruneFlags = lib.optionals cfg.scheduler.prune.enable (
+        (lib.optionals (cfg.scheduler.prune.keepWithin != null) [
+          "--keep-within=${cfg.scheduler.prune.keepWithin}"
+        ])
+        ++ (lib.optionals (cfg.scheduler.prune.keepDaily != null) [
+          "--keep-daily=${toString cfg.scheduler.prune.keepDaily}"
+        ])
+        ++ (lib.optionals (cfg.scheduler.prune.keepWeekly != null) [
+          "--keep-weekly=${toString cfg.scheduler.prune.keepWeekly}"
+        ])
+        ++ (lib.optionals (cfg.scheduler.prune.keepMonthly != null) [
+          "--keep-monthly=${toString cfg.scheduler.prune.keepMonthly}"
+        ])
+        ++ cfg.scheduler.prune.extraPruneFlags
+      );
+      pruneArgs = lib.concatStringsSep " " pruneFlags;
+
       # post-backup integrity check for the scheduled run; a check failure
       # fails the service (and pings ntfy), repairs are left to manual runs.
       # The check output is captured and re-printed so the journal always has
       # the result, with the error tail included in the ntfy alert.
-      checkScript = pkgs.writeShellScript "rustic-backup-check" ''
-                ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup || exit
-                if ! checkOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} check ${checkArgs} 2>&1); then
-                  printf '%s\n' "$checkOutput"
-                  NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
-                    -t "Backup Check Failed (${cfg.scheduler.profile})" \
-                    "repository integrity check failed:
+      checkScript = pkgs.writeShellScript "rustic-backup-check" (
+        ''
+          ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup || exit
+          if ! checkOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} check ${checkArgs} 2>&1); then
+            printf '%s\n' "$checkOutput"
+            NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
+              -t "Backup Check Failed (${cfg.scheduler.profile})" \
+              "repository integrity check failed:
 
-        $(printf '%s\n' "$checkOutput" | tail -n 10)"
+          $(printf '%s\n' "$checkOutput" | tail -n 10)"
+            exit 1
+          fi
+          printf '%s\n' "$checkOutput"
+        ''
+        # prune only runs after a successful check, so repo integrity is
+        # verified before anything is marked for deletion
+        + (
+          if cfg.scheduler.prune.enable then
+            ''
+                if ! pruneOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} forget --prune ${pruneArgs} 2>&1); then
+                  printf '%s\n' "$pruneOutput"
+                  NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
+                    -t "Backup Prune Failed (${cfg.scheduler.profile})" \
+                    "snapshot prune failed:
+
+              $(printf '%s\n' "$pruneOutput" | tail -n 10)"
                   exit 1
                 fi
-                printf '%s\n' "$checkOutput"
-      '';
+                printf '%s\n' "$pruneOutput"
+            ''
+          else
+            ""
+        )
+      );
     in
     mkIf cfg.enable {
       # profiles in the global config dir, so the backup scheduler and all
