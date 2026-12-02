@@ -1,16 +1,16 @@
-htpasswd: ENC[AES256_GCM,data:+bZwI/mdMiFIKRjstBPXGhSx+dwPwAI1qs4jsO5/dJBEAiPg44RSAuhhqWHgh+ZmMaTCaE0g5Tauup8nzvkkjjM=,iv:/YKb5dVUFYBGKMyzoE8r7do1wgtejygTEXfWhHMPg2A=,tag:INpNCNl/kU9FCGwe6tzhdA==,type:str]
+htpasswd: ENC[AES256_GCM,data:zrOm/mZhkYtQQuYye9i1BTKpzBJSV46YaW+7u1u0ZwDiVD6uBf3UeozqvIsy7SCwC5kyKR7HGkC2aCKQbBYNuFw=,iv:TayFgZjvzhtNwFwdK30A1e+tdEU/zFZaSPFXL92ffZI=,tag:+9EGW9sAMi3BXKXEQLxcAg==,type:str]
 sops:
   age:
     - recipient: age1ys7j0me46jdes87e5hargcghn49974e7gs40u4mcph9ygt8slcgsxhf2gt
       enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAzMU15ZGRKQVVCaXk1Ukw2
-        LzJuaFVybXpxMkwvc3haN2tWNW9xdCtWKzM4CmZZaFljN3NNYUZrM2tNMVBxQnRz
-        V2dEUjRtOGhkTlhlNUhXR2luWE9GNDAKLS0tIEFxUG9QOW1lNEZYZ2dhVXkyQktK
-        dHM4M2dCYUFDanoyVTd4MlhDVi9RdmMKW3TmpyNKhrwsplQvm8UXBZrnHocCn5nd
-        nYnQk0k+d0lUkzfA796y9PFr5fF2RMKhxCX5u9Iv4fSXJTrLuY8gWA==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCbW9JM1dnMVRkRFdVYUdC
+        aHBUVFUrTUoyeUJaRVJRcFZCQVNKNll1V0hzCkRaMDdpUzNZMWQvZGJWMk44ck44
+        aThVRTVBalJOY1dsZGVPTkdyUkJiVm8KLS0tIHdmMVJYcGNqMTcxZG5GQzhKNVZy
+        RkNKMk0rOFk5anVNVEVNNHVTQmRuZDgKiX1piqgsyB+xrKrFPApftM3fap2hw6OJ
+        cuHA9zWd/LDlyecHDIZH6dGWBE7Sby1H9l4roZmwSe46YCJDzUzeWQ==
         -----END AGE ENCRYPTED FILE-----
-  lastmodified: "2026-11-10T00:14:59Z"
-  mac: ENC[AES256_GCM,data:XghGZC1F6Lu4OKns3oDjmPe5BPATxH/pfjw+d7S6giAwOBZ/RLxoFikNV82eWmfFpA5GUHroBm5cZYkygh1UKtR0q+5DoHOcoqXus2CSZz7KCxybJvk3ksDluKFKlk1reseMvl9VDnTg5sYqJSlrcXMvOdoAdrKKYTBr1RpiGP4=,iv:Kj8Aqj4xQGC1YLzmbdGwT8vOfImbxgF0bZ2DjQdCN68=,tag:A9Z490fG7G/xBWpotqrubw==,type:str]
+  lastmodified: "2026-12-02T05:13:08Z"
+  mac: ENC[AES256_GCM,data:Hhm8T/VVtD4EE5Ir2hmQ3CyjsGO4aaF6fprd+CwgQKtdlElSmiB1UygMwI8uBolSg0otiWIwztLHXclgC2w1ENA48MsisWs6DUaJi+P011tojnwYWdCMoRSe4aheajpscYmDA48a8xSD8jlAsICtFp/b/lG/5MbsZQE4Y0P/dnE=,iv:EjylOlvHSr6hA1nVYxWoL2AzWRRRRcj6gAraSlJWsUc=,tag:XAyMyDZgY3UuAWLzvx5EeQ==,type:str]
   unencrypted_suffix: _unencrypted
   version: 3.12.1

@@ -1,0 +1,17 @@
+hyzenberg: ENC[AES256_GCM,data:uUxuFGjo8lgZQ2bC96FMZwHyZmyZ92QYRYYWffaRIFAodptxU0n1cLUZXbTTUZlVDeVWUhgib1PXSZEwP2rBz3Oxb32aQZF5qKa1+yf+lqebRSl6fZ9ErR/6j6IRG1w/FBnfag==,iv:yLtQkpO2HNYz/hbq0Vt6DtC+DDQk7RDj8Kj3Xvj8viE=,tag:0bCYwEPIT+xeY5kbamv7GA==,type:str]
+downloads: ENC[AES256_GCM,data:qYwfFkUvXfbrFFjt29o5IufhgSW55neG5EpyUI9E8Epj/S2H9xx4gvgahwk4iQnauVNKUnyLvgN/WrQ3tMZUbA5ZK5PfngJa/sJkhxgSEQb5YqZUvr/1C21JKtIYJCfxsrNgqw==,iv:bn47idotxeS1Ct4h4XtZWtoNvr51/1I0M2xrPv+4CQE=,tag:66o2oEbKB0oU8hWA2OSSCA==,type:str]
+sops:
+  age:
+    - recipient: age1ys7j0me46jdes87e5hargcghn49974e7gs40u4mcph9ygt8slcgsxhf2gt
+      enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBTb1JCRnlZYTYrbGthM05R
+        cm8wU0N2dHpWbzZnZlowb2FaL2l1RHR2ZTF3CkNoajZ4TzRDUURWeWxHUnl5QnBj
+        OTZ2aWVuRnBZNzNCVGhMdlVzbkdJR2MKLS0tIHk3eHkyZzhxVlUvNkh5VEl3SFR3
+        SnZBRmxWMUZhVExnczRRN21hMDhRcWMKkTg9oXaV9ZKeMM5baSx45Bg467n+QYi9
+        ag7g/+A4nuxbdIJKquTeOmIZOXD8eDCaHDTfVoQ8V7AEZuVFhAnsHA==
+        -----END AGE ENCRYPTED FILE-----
+  lastmodified: "2026-12-02T05:13:08Z"
+  mac: ENC[AES256_GCM,data:B/dNvC1acD/W7E4lQLUrZ6adjhD/eXfafJ9ABGY1exKC2XbOcW5U2hqwy2Qv0wiGu+JZTeiQWy4qPrbS7UTlXdNDEOHnhma66+z1ffpaCtQW0a5GESZUnZkYO+YMUvsqIj93ZGiNSLtH+829i9ICRQogQ49MgMAG6gBs0jPwtHo=,iv:0JVrrZKQu01ptmYxl4mGN/pR4I7OoQ3EGl0ddtXa7/8=,tag:8Q6+/zUMtXxx+UvnfbVyJQ==,type:str]
+  unencrypted_suffix: _unencrypted
+  version: 3.12.1
