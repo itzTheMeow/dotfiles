@@ -11,7 +11,7 @@ NixOS configuration for personal machines.
 
 ## Tooling
 
-- **Use the `nixos` MCP server for ALL nixpkgs/module/package lookups** — packages, NixOS / home-manager / nixvim / darwin options, flakes, channels, /nix/store paths, version history. It queries live APIs (search.nixos.org, NixHub, FlakeHub) and is far more current than training data or `nix search`. Trigger it on any mention of a package name, attribute path, option, channel, or store path — even when you think you know the answer (indexes can be stale too; when a version matters, verify against the flake-locked revisions in `flake.lock`).
+- **Use the `nixos` MCP server for ALL nixpkgs/module/package lookups** — packages, NixOS / home-manager / nixvim options, flakes, channels, /nix/store paths, version history. It queries live APIs (search.nixos.org, NixHub, FlakeHub) and is far more current than training data or `nix search`. Trigger it on any mention of a package name, attribute path, option, channel, or store path — even when you think you know the answer (indexes can be stale too; when a version matters, verify against the flake-locked revisions in `flake.lock`).
 
 ## Directory layout
 
