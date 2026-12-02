@@ -183,6 +183,19 @@ in
       enable = true;
       frequency = host.backupFrequency;
       check.readDataSubset = "5%";
+      # keep scheduled prunes cheap on the rclone remotes (which are
+      # themselves backed up, so pack churn gets copied downstream):
+      # - --no-resize disables prune's pack-size repacking; rustic's dynamic
+      #   target pack size grows with repo size, so without this it rewrites
+      #   large amounts of perfectly fine packs for size conformity alone
+      #   (even at 0% unused data)
+      # - --max-repack bounds the repack volume per run, keeping host
+      #   scratch space (cache dir) and remote churn small; real repacking
+      #   only happens when unused data exceeds the --max-unused 5% default
+      prune.extraPruneFlags = [
+        "--no-resize"
+        "--max-repack=2%"
+      ];
       extraEnv = {
         # required by the hooks
         NTFY_CONFIG = "/home/${host.username}/.config/ntfy/client.yml";
