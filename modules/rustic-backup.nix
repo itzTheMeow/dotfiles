@@ -244,39 +244,44 @@ in
       );
       pruneArgs = lib.concatStringsSep " " pruneFlags;
 
-      # post-backup integrity check for the scheduled run; a check failure
-      # fails the service (and pings ntfy), repairs are left to manual runs.
-      # The check output is captured and re-printed so the journal always has
-      # the result, with the error tail included in the ntfy alert.
-      checkScript = pkgs.writeShellScript "rustic-backup-check" (
+      # the scheduled run: backup -> integrity check -> optional prune.
+      # Each step streams its output to the journal as it happens (via tee);
+      # a failed step pings ntfy with the error tail and fails the service.
+      # Repairs are left to manual runs. Prune only runs after a successful
+      # check, so repo integrity is verified before anything is marked for
+      # deletion.
+      scheduledScript = pkgs.writeShellScript "rustic-backup-scheduled" (
         ''
-          ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup || exit
-          if ! checkOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} check ${checkArgs} 2>&1); then
-            printf '%s\n' "$checkOutput"
-            NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
-              -t "Backup Check Failed (${cfg.scheduler.profile})" \
-              "repository integrity check failed:
+          set -o pipefail
+          tmp=""
+          cleanup() { [ -n "$tmp" ] && rm -f "$tmp"; }
+          trap cleanup EXIT
 
-          $(printf '%s\n' "$checkOutput" | tail -n 10)"
-            exit 1
-          fi
-          printf '%s\n' "$checkOutput"
+          # run a step: stream its output to the journal as it happens and
+          # keep it in a temp file for the ntfy error tail
+          run_step() {
+            title=$1
+            desc=$2
+            shift 2
+            tmp=$(mktemp) || exit 1
+            if ! "$@" 2>&1 | tee "$tmp"; then
+              NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
+                -t "Backup ''${title} Failed (${cfg.scheduler.profile})" \
+                "''${desc} failed:
+
+          $(tail -n 10 "$tmp")"
+              exit 1
+            fi
+            cleanup
+          }
+
+          ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup || exit
+          run_step Check "repository integrity check" ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} check ${checkArgs}
         ''
-        # prune only runs after a successful check, so repo integrity is
-        # verified before anything is marked for deletion
         + (
           if cfg.scheduler.prune.enable then
             ''
-                if ! pruneOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} forget --prune ${pruneArgs} 2>&1); then
-                  printf '%s\n' "$pruneOutput"
-                  NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
-                    -t "Backup Prune Failed (${cfg.scheduler.profile})" \
-                    "snapshot prune failed:
-
-              $(printf '%s\n' "$pruneOutput" | tail -n 10)"
-                  exit 1
-                fi
-                printf '%s\n' "$pruneOutput"
+              run_step Prune "snapshot prune" ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} forget --prune ${pruneArgs}
             ''
           else
             ""
@@ -340,8 +345,8 @@ in
         serviceConfig = {
           Type = "oneshot";
           ExecStart =
-            if cfg.scheduler.check.enable then
-              checkScript
+            if cfg.scheduler.check.enable || cfg.scheduler.prune.enable then
+              scheduledScript
             else
               "${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup";
         };
