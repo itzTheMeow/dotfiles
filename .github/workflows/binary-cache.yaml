@@ -50,17 +50,7 @@ jobs:
           # runtime closure
           attic push "ci:$CACHE_NAME" "$TOPLEVEL"
 
-          # build-time closure: outputs of every derivation in the toplevel's
-          # full drv graph. The runtime closure above never includes build-time
-          # inputs (e.g. the ios-apt cross toolchain and compiled iOS binaries
-          # are inputs of the debs but are not referenced by the deb outputs),
-          # so without this, any commit that invalidates a packer derivation
-          # (like mkIosDeb) forces a full source recompile on this cold runner.
-          # The `[ -e ]` filter drops multi-outputs that weren't realized by
-          # the build; `select(type == "string")` drops source-fetch outputs
-          # (paths unknown until fetch time, cheap to re-download anyway);
-          # `(.derivations // .)` handles both nix JSON shapes and the prefix
-          # guard handles nix >= 2.30 omitting `/nix/store/`.
+          # build-time closure
           nix derivation show -r "$TOPLEVEL" \
             | jq -r '(.derivations // .)[].outputs[].path
                      | select(type == "string")
