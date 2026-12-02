@@ -41,6 +41,30 @@ let
         "/z/lib/var/lib/forgejo/data/repo-archive"
         "/z/lib/var/lib/downloads-archive"
         "/z/lib/var/lib/recoll"
+
+        # docker images/layers are re-pullable, only volumes hold real data
+        "/var/lib/docker/overlay2"
+        "/var/lib/docker/image"
+        "/var/lib/docker/containerd"
+        "/var/lib/docker/containers"
+        "/var/lib/docker/buildkit"
+        "/var/lib/docker/tmp"
+        "/var/lib/docker/runtimes"
+        "/z/lib/var/lib/docker/overlay2"
+        "/z/lib/var/lib/docker/image"
+        "/z/lib/var/lib/docker/containerd"
+        "/z/lib/var/lib/docker/containers"
+        "/z/lib/var/lib/docker/buildkit"
+        "/z/lib/var/lib/docker/tmp"
+        "/z/lib/var/lib/docker/runtimes"
+
+        # regenerable git caches (rewritten constantly by git maintenance)
+        "/var/lib/forgejo/repositories/**/objects/pack/multi-pack-index"
+        "/var/lib/forgejo/repositories/**/objects/info/commit-graph"
+        "/var/lib/forgejo/repositories/**/objects/info/commit-graphs"
+        "/z/lib/var/lib/forgejo/repositories/**/objects/pack/multi-pack-index"
+        "/z/lib/var/lib/forgejo/repositories/**/objects/info/commit-graph"
+        "/z/lib/var/lib/forgejo/repositories/**/objects/info/commit-graphs"
       ];
     };
     ehrman = {
