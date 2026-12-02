@@ -111,6 +111,20 @@ in
         default = { };
         description = "Extra environment for the service (hooks read e.g. NTFY_CONFIG).";
       };
+      check = {
+        # on by default: verify repo integrity after every scheduled backup
+        enable = mkEnableOption "post-backup repository integrity check" // {
+          default = true;
+        };
+        readDataSubset = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          description = ''
+            Random subset of pack files to read+verify per run (e.g. `"1%"`,
+            requires `--read-data`). Null checks structure only.
+          '';
+        };
+      };
     };
   };
 
@@ -156,6 +170,30 @@ in
           } -- ${cfg.package}/bin/rustic -P ${runner.profile} "$@"
         ''
       ) cfg.runners;
+
+      # extra args for the post-backup integrity check; a `null`
+      # readDataSubset checks the repository structure only
+      checkArgs = lib.optionalString (
+        cfg.scheduler.check.readDataSubset != null
+      ) "--read-data --read-data-subset=${cfg.scheduler.check.readDataSubset}";
+
+      # post-backup integrity check for the scheduled run; a check failure
+      # fails the service (and pings ntfy), repairs are left to manual runs.
+      # The check output is captured and re-printed so the journal always has
+      # the result, with the error tail included in the ntfy alert.
+      checkScript = pkgs.writeShellScript "rustic-backup-check" ''
+                ${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup || exit
+                if ! checkOutput=$(${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} check ${checkArgs} 2>&1); then
+                  printf '%s\n' "$checkOutput"
+                  NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
+                    -t "Backup Check Failed (${cfg.scheduler.profile})" \
+                    "repository integrity check failed:
+
+        $(printf '%s\n' "$checkOutput" | tail -n 10)"
+                  exit 1
+                fi
+                printf '%s\n' "$checkOutput"
+      '';
     in
     mkIf cfg.enable {
       # profiles in the global config dir, so the backup scheduler and all
@@ -213,7 +251,11 @@ in
         ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup";
+          ExecStart =
+            if cfg.scheduler.check.enable then
+              checkScript
+            else
+              "${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup";
         };
       };
       systemd.timers.rustic-backup = mkIf cfg.scheduler.enable {
