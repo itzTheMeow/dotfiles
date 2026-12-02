@@ -7,8 +7,29 @@ let
     family = xelib.globals.fonts.system.name;
     pointSize = xelib.globals.fonts.system.size;
   };
+
+  # shorthand to create a remote view for a specific defined host
+  mkHostRemoteView =
+    name:
+    let
+      host = xelib.hosts.${name};
+    in
+    xelib.mkRemoteView (xelib.toTitleCase name) "fish://${host.username}@${host.ip}:${toString host.ports.ssh}/home/${host.username}";
+
 in
 {
+  home.file =
+    # remote viewss
+    mkHostRemoteView "flynn"
+    // mkHostRemoteView "pete"
+    // mkHostRemoteView "hyzenberg"
+    // mkHostRemoteView "ehrman"
+    // xelib.mkRemoteView "Jade" "fish://root@jade.nvst.ly:22/"
+    // xelib.mkRemoteView "NVSTly SSD" "fish://th@pi.nvst.ng:22/home/th/mnt/ssd"
+    // xelib.mkRemoteView "odroid" "fish://odroid@odroid.nvst.ng:2222/"
+    // xelib.mkRemoteView "Rustic Mount" "webdav://localhost:18898/"
+    // xelib.mkRemoteView "WebDAV" "webdavs://webdav.xela:443/";
+
   programs.plasma = {
     enable = true;
     overrideConfig = true;
