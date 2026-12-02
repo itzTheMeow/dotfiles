@@ -126,16 +126,24 @@ in
         name: profile:
         let
           pw = allPasswords.${name} or null;
+          password =
+            if lib.elem hostname pw.sopsHosts then
+              { password-file = config.sops.secrets."rusticpw_${name}".path; }
+            else
+              { password-command = "op read ${pw.uri}"; };
         in
         if pw == null then
           profile
         else
-          lib.recursiveUpdate profile {
+          profile
+          // {
+            # rustic allows `repository` as a plain string or an attrset;
+            # promote a string so the password wiring can be merged in
             repository =
-              if lib.elem hostname pw.sopsHosts then
-                { password-file = config.sops.secrets."rusticpw_${name}".path; }
+              if builtins.isString (profile.repository or null) then
+                password // { repository = profile.repository; }
               else
-                { password-command = "op read ${pw.uri}"; };
+                lib.recursiveUpdate (profile.repository or { }) password;
           };
 
       # wrapper scripts for runners
