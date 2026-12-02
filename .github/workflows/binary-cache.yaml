@@ -41,15 +41,37 @@ jobs:
       - name: Push to Attic
         run: |
           nix profile install nixpkgs#attic-client
-          ATTIC_DOMAIN=$(nix eval --raw .#attic.domain)
-          CACHE_NAME=$(nix eval --raw .#attic.cacheName)
+          ATTIC_DOMAIN=$(nix eval --raw --option accept-flake-config true .#attic.domain)
+          CACHE_NAME=$(nix eval --raw --option accept-flake-config true .#attic.cacheName)
           attic login ci "https://$ATTIC_DOMAIN" "${{ secrets.ATTIC_TOKEN }}"
-          attic push "ci:$CACHE_NAME" \
-            $(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel --no-link --print-out-paths)
+          TOPLEVEL=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
+            --no-link --print-out-paths --option accept-flake-config true)
+
+          # runtime closure
+          attic push "ci:$CACHE_NAME" "$TOPLEVEL"
+
+          # build-time closure: outputs of every derivation in the toplevel's
+          # full drv graph. The runtime closure above never includes build-time
+          # inputs (e.g. the ios-apt cross toolchain and compiled iOS binaries
+          # are inputs of the debs but are not referenced by the deb outputs),
+          # so without this, any commit that invalidates a packer derivation
+          # (like mkIosDeb) forces a full source recompile on this cold runner.
+          # The `[ -e ]` filter drops multi-outputs that weren't realized by
+          # the build; `select(type == "string")` drops source-fetch outputs
+          # (paths unknown until fetch time, cheap to re-download anyway);
+          # `(.derivations // .)` handles both nix JSON shapes and the prefix
+          # guard handles nix >= 2.30 omitting `/nix/store/`.
+          nix derivation show -r "$TOPLEVEL" \
+            | jq -r '(.derivations // .)[].outputs[].path
+                     | select(type == "string")
+                     | if startswith("/nix/store/") then . else "/nix/store/" + . end' \
+            | sort -u \
+            | while read -r path; do [ -e "$path" ] && printf '%s\n' "$path"; done \
+            | attic push "ci:$CACHE_NAME" --stdin
 
       - name: Calculate and Log System Size
         run: |
-          SYS_PATH=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel --no-link --print-out-paths)
+          SYS_PATH=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel --no-link --print-out-paths --option accept-flake-config true)
 
           # -s gets the individual path size, -S gets the full recursive closure size
           LOCAL_SIZE=$(nix path-info -sh "$SYS_PATH" | awk '{print $2}')
