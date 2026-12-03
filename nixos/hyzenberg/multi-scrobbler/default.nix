@@ -20,7 +20,7 @@ let
         id = "plex";
         data = {
           url = "http://${plex.ip}:${plex.portString}";
-          token = "[[PLEX_TOKEN]]";
+          token = "[[MY_PLEX_TOKEN]]";
           usersAllow = [
             _brayden
             _meow
@@ -35,8 +35,8 @@ let
         # legacy name
         name = "unnamed-lfm";
         data = {
-          apiKey = "[[LASTFM_API_KEY]]";
-          secret = "[[LASTFM_SECRET]]";
+          apiKey = "[[BRAYDEN_LASTFM_KEY]]";
+          secret = "[[BRAYDEN_LASTFM_SECRET]]";
           redirectUri = "https://xela.codes/lastfm/callback";
         };
         options.playTransform.preCompare = [
@@ -50,7 +50,7 @@ let
       {
         type = "listenbrainz";
         id = "listenbrainz";
-        data.token = "[[LB_TOKEN]]";
+        data.token = "[[LISTENBRAINZ_TOKEN_BRAYDEN]]";
         options.playTransform.preCompare = [
           {
             type = "match";
@@ -63,7 +63,7 @@ let
         type = "listenbrainz";
         id = "listenbrainz-meow";
         name = "Listenbrainz (Meow)";
-        data.token = "[[LB_TOKEN_MEOW]]";
+        data.token = "[[LISTENBRAINZ_TOKEN_MEOW]]";
         options.playTransform.preCompare = [
           {
             type = "match";
@@ -101,10 +101,10 @@ in
   '';
 
   sops.envFiles.multi-scrobbler = {
-    LASTFM_API_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
-    LASTFM_SECRET = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/credential";
-    PLEX_TOKEN = "op://Private/sqrukknhtojit3kzwplkvy3zji/Token";
-    LB_TOKEN = "op://Private/znfmpixlwza3yyoimjwwhs22mu/BRAYDEN USER TOKEN";
-    LB_TOKEN_MEOW = "op://Private/znfmpixlwza3yyoimjwwhs22mu/User Token";
+    BRAYDEN_LASTFM_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
+    BRAYDEN_LASTFM_SECRET = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/credential";
+    MY_PLEX_TOKEN = "op://Private/sqrukknhtojit3kzwplkvy3zji/Token";
+    LISTENBRAINZ_TOKEN_BRAYDEN = "op://Private/znfmpixlwza3yyoimjwwhs22mu/BRAYDEN USER TOKEN";
+    LISTENBRAINZ_TOKEN_MEOW = "op://Private/znfmpixlwza3yyoimjwwhs22mu/User Token";
   };
 }
