@@ -31,9 +31,4 @@ in
     LASTFM_SECRET = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/credential";
     PLEX_TOKEN = "op://Private/sqrukknhtojit3kzwplkvy3zji/Token";
   };
-
-  # ensure correct ownership of data dir
-  systemd.tmpfiles.rules = [
-    "H ${dataDir} - ${uid} ${uid} -"
-  ];
 }
