@@ -50,7 +50,10 @@ let
       {
         type = "listenbrainz";
         id = "listenbrainz";
-        data.token = "[[LISTENBRAINZ_TOKEN_BRAYDEN]]";
+        data = {
+          username = "chefsterbaker";
+          token = "[[LISTENBRAINZ_TOKEN_BRAYDEN]]";
+        };
         options.playTransform.preCompare = [
           {
             type = "match";
@@ -63,7 +66,10 @@ let
         type = "listenbrainz";
         id = "listenbrainz-meow";
         name = "Listenbrainz (Meow)";
-        data.token = "[[LISTENBRAINZ_TOKEN_MEOW]]";
+        data = {
+          username = "alexmeow4560";
+          token = "[[LISTENBRAINZ_TOKEN_MEOW]]";
+        };
         options.playTransform.preCompare = [
           {
             type = "match";
