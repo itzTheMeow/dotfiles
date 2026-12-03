@@ -1,16 +1,27 @@
 {
   config,
-  host,
   pkgs,
   xelib,
   ...
 }:
 let
-  addr = "${host.ip}:19789";
   dataDir = "/var/lib/multi-scrobbler";
   uid = "65532";
   plex = config.apps.plex;
   flynn = xelib.hosts.flynn;
+
+  # patch discord utils ts
+  msSrc = pkgs.fetchFromGitHub {
+    owner = "FoxxMD";
+    repo = "multi-scrobbler";
+    rev = "93cd9b4286598113bae0a7842b8db66c3d655b2d"; # 0.21.4
+    hash = "sha256-w/S+gzowl8vaDpIWD5AY7ZwxXFHo9ezG0nS1rFNE1jk=";
+  };
+  # absolutize relative art URLs so Discord can resolve MS's own art endpoint
+  patchedDiscordUtils = pkgs.runCommand "DiscordUtils.ts" { } ''
+    cp ${msSrc}/src/backend/common/vendor/discord/DiscordUtils.ts $out
+    patch "$out" < ${./discord-art-url.patch}
+  '';
 
   applicationId = "1577934237959458867";
   _meow = "ALEXMEOW4560";
@@ -74,6 +85,7 @@ let
         name = "Discord (Meow)";
         data = {
           inherit applicationId;
+          artwork = [ "itsmeow.cat" ];
           # use home-relay workaround
           ipcLocations = [ "/run/discord-ipc/discord-ipc-0" ];
           #TODO:pr https://github.com/FoxxMD/multi-scrobbler/issues/824 - upstream fix then drop service and:
@@ -89,15 +101,16 @@ in
     image = "docker.io/foxxmd/multi-scrobbler:0.21.4";
     user = "${uid}:${uid}";
     autoStart = true;
-    ports = [ "${addr}:9078" ];
+    ports = [ "${config.apps.multi-scrobbler.ip}:${config.apps.multi-scrobbler.portString}:9078" ];
     volumes = [
       "${dataDir}:/config"
       "${msConfig}:/config/config.json:ro"
       "/run/ms-discord-ipc:/run/discord-ipc:ro"
+      "${patchedDiscordUtils}:/app/src/backend/common/vendor/discord/DiscordUtils.ts:ro"
     ];
     environment = {
       TZ = config.time.timeZone;
-      BASE_URL = "http://${addr}";
+      BASE_URL = config.apps.multi-scrobbler.url;
       AUTH_MODE = "disabled";
     };
     environmentFiles = [
@@ -109,6 +122,36 @@ in
   networking.firewall.extraCommands = ''
     iptables -A INPUT -i docker0 -p tcp --dport ${plex.portString} -j ACCEPT
   '';
+
+  apps.multi-scrobbler = {
+    port = 19789;
+    domain = "rproxy-art.itsmeow.cat";
+    enableDNS = true;
+  };
+  services.nginx.httpConfig = ''
+    limit_req_zone $binary_remote_addr zone=multi-scrobbler:10m rate=5r/s;
+  '';
+  nginx.proxy.${config.apps.multi-scrobbler.domain} = {
+    target = {
+      host = config.apps.multi-scrobbler.ip;
+      port = config.apps.multi-scrobbler.port;
+    };
+    dontConfigureLocation = true;
+    extraConfig = _: {
+      locations = {
+        "/" = {
+          return = "403";
+        };
+        "~ ^/api/components/[0-9]+/art$" = {
+          proxyPass = "http://${config.apps.multi-scrobbler.ip}:${config.apps.multi-scrobbler.portString}";
+          extraConfig = ''
+            proxy_buffering off;
+            limit_req zone=multi-scrobbler burst=20 nodelay;
+          '';
+        };
+      };
+    };
+  };
 
   # local unix-socket reverse relay to flynn's Discord IPC relay. MS 0.21.4's
   # file/AIO config validation double-runs the ipcLocations transform, so

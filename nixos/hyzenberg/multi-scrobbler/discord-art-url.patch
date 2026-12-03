@@ -1,0 +1,19 @@
+diff --git a/src/backend/common/vendor/discord/DiscordUtils.ts b/src/backend/common/vendor/discord/DiscordUtils.ts
+index 954e14c..e4039e1 100644
+--- a/src/backend/common/vendor/discord/DiscordUtils.ts
++++ b/src/backend/common/vendor/discord/DiscordUtils.ts
+@@ -108,7 +108,13 @@ export const playStateToActivityData = (data: SourcePlayerObj, opts: { useArt?:
+     //     activity.buttons = buttons;
+     // }
+ 
+-    const artUrl = playImage(play.data, ['album', 'track', 'artist']);
++    const artRaw = playImage(play.data, ['album', 'track', 'artist']);
++    const baseUrl = process.env.BASE_URL;
++    // absolutize relative art URLs (MS's own art endpoint stores them relative
++    // for the dashboard) so remote clients like Discord can resolve them
++    const artUrl = artRaw !== undefined && artRaw.startsWith('/') && baseUrl !== undefined
++        ? new URL(artRaw, baseUrl).toString()
++        : artRaw;
+ 
+     return { activity, artUrl };
+ };
