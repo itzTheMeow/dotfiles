@@ -1,17 +1,17 @@
-oauth-cookies: ENC[AES256_GCM,data:vcP2Ml40lYschI24RUZZo0DRBCCiWl4Egls7yol2OUo=,iv:YhfP3QNW58Qpw/mvD1xjFQ0NLzKia3kNy0lOerv90VE=,tag:aKTef6pesuasbVnq4RmvTg==,type:str]
-oauth-secret: ENC[AES256_GCM,data:On1VxzIZ8aGPQ+/B/AJw6eD9IYTDZfthOTpYeYKn3iI=,iv:5QsFBUt/7Vbm/50TQJCuCiu+0J09KrQJ7Z3E+H8N3+Q=,tag:ugA+YSQE5IK9jPgOXhwVhw==,type:str]
+oauth-cookies: ENC[AES256_GCM,data:3SrHlgvuznA5jZXxGquvZ7a3R/JbPtAPemNGq0wed/o=,iv:QwSxdk3LDvg8MlSjoMO8+1IbfsVxzAoR4e+6zo1NT48=,tag:M6gNPG3afQHi1LjuZdL+Gg==,type:str]
+oauth-secret: ENC[AES256_GCM,data:ZgCAHBEBiSqTEaqBXugRu/mNu0lRgFnJUMyfsFIPoaQ=,iv:vb0ak1YYygBKi0LrRK9mUUy5mpEvNy+01t2+CpO7y54=,tag:u7qoSoe5E8hcpNoUB7WLkQ==,type:str]
 sops:
   age:
     - recipient: age1ys7j0me46jdes87e5hargcghn49974e7gs40u4mcph9ygt8slcgsxhf2gt
       enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBydXY5Zy9EaHNiQm5NTi9G
-        Z1hLRVdGMFJrZFJJaVRxdHFoUHR1TkF2ZGlRCnoxbzh2UUlSVGpTZFBRUmRrVGtS
-        alJzbUJSaEMvd3ZqbFV3ZWQxWEdac0kKLS0tIDFDYmprME85OWMxT3FsQ2JhTWZh
-        OW1pTjRrdkJkbE5ZeFNpVlFqNXJOcXMKu3ekeKmYCdqONNnHuTgtBHsyrme5qsJG
-        4oc6/Rn/tHFGoEBMyk5X6AsGc7s6lJQtGeyEaP7xNr3QaJos775Nwg==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBXdGsrKzYwdVNvVCtITTJ6
+        amRsaFMvcGExS2s2UjIvUVVCb09NbE41ZkdzCmVCZmhBRzIxV1VVSHNxWmZkWXYy
+        dmU1ckVUSjFWYVlET1ZOdU11K0xrUFUKLS0tIEhaZmZreGNubC9pZi9Edjdzb2VV
+        Nk9oNUJHa25KM0RkWTJudFpJOVFOVTAK5CPQpOvMDltNIug0hFmjFM8EBVJe4cvK
+        7/jbIgyZ34LD/KWb0FpheU8NtGHgaGs+f1K/z8u1qxQeZJULg7iapA==
         -----END AGE ENCRYPTED FILE-----
-  lastmodified: "2026-12-03T06:11:53Z"
-  mac: ENC[AES256_GCM,data:e0lxGIYBtzx0jlDXznLbDQwkUSyosxWTCys2IdoOYl21pr7ax5xkIBJnz9KZgvmlaI1d1LMMMah36NaRw/Ua6Jj/sM0zo+6BAI12ZM1xCg6egXo1vBIXAgGkaSu2YVjqMxPeT0gMliN6ygcvGmCbCIzY80Vi+aGGtHfszbyfuH0=,iv:EFXlNHHkin2NiLStk06JquFMvlSF1I+aq8Jpru0AShc=,tag:Drx+8fJoXYVhCky/KbR9uQ==,type:str]
+  lastmodified: "2026-12-03T19:29:17Z"
+  mac: ENC[AES256_GCM,data:ms1V/3K8LhoglI352jLddegVpK5IreldK8ig0l+FCdElHiANMafBzy4pd67zVpFACOSV7HhoOmUViLGQDrtzd07BPZE7frM5FWHpH3AuM5B99eIWO/etbtKUEWFkuJ8p0cmyU4MmE1+KEmTU05xqr8isNR9505od+7WkvWMTmH0=,iv:Go+zTLA7BBLkuXTVlhkVXkDCeP0gsT3vwWSM2RQGpqs=,tag:U25DDYz9b7yIELW09N5oZA==,type:str]
   unencrypted_suffix: _unencrypted
   version: 3.12.1

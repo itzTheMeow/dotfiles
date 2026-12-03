@@ -1,16 +1,16 @@
-headscale-key: ENC[AES256_GCM,data:cg1BNScLFxdYC7MDTB4SqmJ7BKHTc6JOCCfot3ObuotUyK9XZJ6XUA==,iv:NGVu6U63W61HMm2Y8M9Kt8BS0rvTyWtRZda6V6LkB6Q=,tag:yELU8iJdIml5ZCB790z6hw==,type:str]
+headscale-key: ENC[AES256_GCM,data:2XWeiPv699yoccZbwl01eQp7p0MlUZ0s64LYR2rkuczrnCeAwWthodnYKyPS2xuNxH2SgukB37ZR2tEtGNenTYxRccTrcDQ7TS/byhgbyFNow3qFeX4c,iv:mX/zuxzflLxum8xID4p2+q86P/LYWERFVL0fjmkjq4s=,tag:fOJXUBdVoONyfEj3iVKtPQ==,type:str]
 sops:
   age:
     - recipient: age1uj2dljx8vhkh3ueap9lw0km536tnrkn2h50vk0j0ud0hmvhl7sdqrp3a0h
       enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuejNJc3ZOU3NVYyswdzNP
-        OGJReGhOVkJWYXZCUGVmK0MrVzNIRzRZYWdnCjJlazd5eXhLU3Z3eXZlRDBhSXl3
-        TkRmeDNrZ1hpRktXaVZBcXdnMW96NVUKLS0tIHVUeDRBSWR4ZWtvSGRuT3BLZHdm
-        WFZyVzVrcUVTTU1tTm04dnROOXU5YVkKUkhHi3UPx/ZvVvUHledBH4VoJRRffWcG
-        Jr4zch9hNUZ0MXDbjJUgh1pbFbUcb0LE+SupnRm53PFTLgM1WIdSTQ==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB2U01BUGpFN2xCeWdWSG5a
+        b204OFd2amxVbjNEYUlRdEJzazJWRWo1ZEI4CkN3Mk1yN3JYN3hObEZ5SklTT1ZV
+        RFpJV3lCN095YzFOc2cyclVHc1dWeVUKLS0tIHRzNmNDNU52NGRCQUY5V21nTThG
+        T082cEdiVnAzbDIrZ3ZMWXU2dlErZDgK8PRjwDhNLqmSYG2wHgCyZc6agKk3WS5U
+        mwgX9dhd14MtnbK4VAyECgWNMuqTCvh0WmSJepmAFsH3XWnwY7RgOA==
         -----END AGE ENCRYPTED FILE-----
-  lastmodified: "2026-12-03T06:11:54Z"
-  mac: ENC[AES256_GCM,data:7p20VLYG7Xr6iS9a3m9be0dK8vi998xbVZFGUa+qsByvnR31+bSASBtiJ33x+iaWthlU9+UJdtKMkAtdjKAhXjarhpYLpgFEfda+iTTkVdC71tzzkcSa955I+q40QKrFuMzCDgn0OAjV3BgWccs8joLUb7WpRVQjLOzPyJ4Rmxc=,iv:KMMLHsE/pSAAesZb5JfFzGIIY5EJq0e31nHC4JlvkoQ=,tag:aDthUHRy0RjUBm2a/oyqlw==,type:str]
+  lastmodified: "2026-12-03T19:29:17Z"
+  mac: ENC[AES256_GCM,data:C7/NC5uRVBG4IyQfS3IroTFrYQ1fcViEJXKKzbNjmopmNd6OJIW5P8DlE/0K5uAst5PIpdxYR4fiIIFBvHL3LA27xqkRboNrvpovpzZfjlQZ/ezFhNdxkH/Ykm4FgcDyRmkiyB2yaEwV78XjePL0l4jnCa9dUpXa6Z6pe19iAVU=,iv:uCiqAgYcK8vSc6j3edH4zZeXwrPPg+b+75vsHXogrfk=,tag:FI6ZsGQkF2bIJBGAMvCMQQ==,type:str]
   unencrypted_suffix: _unencrypted
   version: 3.12.1

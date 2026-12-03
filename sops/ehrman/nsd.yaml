@@ -1,16 +1,16 @@
-tsig-nixos-master: ENC[AES256_GCM,data:F0I60sTWRDZsAtYiRNZU2g3HRcbqOIpOreJ0N3+xFOo3gccHgbenKftJoqo=,iv:4AuUXhGif6xx1/QdepBwEp8R2bCPTrzYarvfqLQykXs=,tag:WU7iD2CRnD8SlMwz3QZBJA==,type:str]
+tsig-nixos-master: ENC[AES256_GCM,data:gGAlGDjMfLee7rge9LTC4LapFNiOEq/AmGwU0EGeAHJFJGh/Y+2l8IzCEXU=,iv:5RKsEwB6nUV8AJPC36/Qi4ByZ+COaJZCLBZtcojW8zY=,tag:3THmbrHoMIdtQKDZgTjEgg==,type:str]
 sops:
   age:
     - recipient: age1uj2dljx8vhkh3ueap9lw0km536tnrkn2h50vk0j0ud0hmvhl7sdqrp3a0h
       enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydi90VWhKVjVqczFQb0lI
-        L3BsaE1DQUJoeWkwQU1UcS9mZzJGYmVzd3gwClF4RWNQUU5LdkJmRGE5RndTZUQz
-        M09OVlVFNnpWaWxNSksrbHNQbE9mYlUKLS0tIE9HZlNQQm5TTUtJaFRqNEhoRUdl
-        dEN1NGZjbkZpZXpHRFV0ZjdsSFRXQzAKrC/7nm031HunMh7cliuLK3lbj32SZLN6
-        rcJn6RW9F2admBDDXQnytOKReoacEfXB+vz+GT3UCkzYBcV3Jo9dDg==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAxOU1DQmVNTXJUUVV2akhx
+        M252M1ZPdkVLTmJ5UlVZWHMwd2lVZVltQmlZCmJLQ2ZKR3JmVUUyY2MrbkpRMkdL
+        U0hOVU56REpLc3hoMzZqbUxGNGpwcHcKLS0tIGY1NUxPbklBNGFCQXZrSitiOHNZ
+        ZnRVd2ErWFZJd2ZIWUxVeERmSFZacEEKf3H6llSAhbE5I1BB/lgBXUdP8aGKd+H2
+        wpC19WftVrp5BHVj75gNke0n9WxWKwtnNxJVUzLy/rMkzl0f4sHiog==
         -----END AGE ENCRYPTED FILE-----
-  lastmodified: "2026-12-03T06:11:54Z"
-  mac: ENC[AES256_GCM,data:SF8XLkWr2K8ZJPc/ZT2e3X7XlcerrQ2je1MU0jHDuYFg7GqKnq0rIjw7yxn8k5JwV5zKjSVlJwfdyFSeavEdTSTh2rBfoYw+0UzIS/6gWnRii2fHfun/R9ExJmsoEcXsLn6pQbE3g2eAoLn55dNKpIMlUmW6PHYVo6xuO6ZblZQ=,iv:EWvk7IlxtcWJFu0EEugmgLSDZHZG+Ijc53XO0dmM7nA=,tag:+5/ganZRf+sJP2UKP3T+Fw==,type:str]
+  lastmodified: "2026-12-03T19:29:17Z"
+  mac: ENC[AES256_GCM,data:HukWGZ+2b9knOSkucmZIOanMONdznV7QuzFcOP7gcWHKWhyEj10eaMtQlQBHorRmi92RdtU+2xyKBRr7CSyuwAH6zys7zgFTEUZCtwYvfXeRrGlEqMtF9HLoRqRI3TBFwIDikmgmcAHNXWkZXBaSCxI9ERzMewTNigsbR2MkouI=,iv:KteDXs04cvYwNo6ma5VWSf//sp3VV/7GrAJTSWBPR/0=,tag:r6iFEx0dZ6JrYYtk/H3iPQ==,type:str]
   unencrypted_suffix: _unencrypted
   version: 3.12.1

@@ -81,6 +81,18 @@ let
       }
       {
         type = "discord";
+        id = "discord-brayden";
+        name = "Discord (Brayden)";
+        data = {
+          inherit applicationId;
+          artwork = [ "itsmeow.cat" ];
+          # kasmcord container's ipc socket
+          ipcLocations = [ "/run/discord-kasm/discord-ipc-0" ];
+        };
+        options.playTransform.preCompare = [ (matchUser _brayden) ];
+      }
+      {
+        type = "discord";
         id = "discord-meow";
         name = "Discord (Meow)";
         data = {
@@ -106,6 +118,7 @@ in
       "${dataDir}:/config"
       "${msConfig}:/config/config.json:ro"
       "/run/ms-discord-ipc:/run/discord-ipc:ro"
+      "/run/ms-discord-ipc-kasm:/run/discord-kasm:ro"
       "${patchedDiscordUtils}:/app/src/backend/common/vendor/discord/DiscordUtils.ts:ro"
     ];
     environment = {
@@ -115,6 +128,55 @@ in
     };
     environmentFiles = [
       config.sops.secrets.multi-scrobbler.path
+    ];
+  };
+
+  # containerized Discord (kasmcord) for Brayden's rich presence
+  # follows https://github.com/FoxxMD/multi-scrobbler/issues/711
+  # ssh -L 6901:127.0.0.1:6901 -p 12896 walt@100.64.0.3
+  virtualisation.oci-containers.containers.kasm-discord = {
+    image = "docker.io/kasmweb/discord:1.19.0";
+    autoStart = true;
+    # entrypoint needs root to chown/su, like upstream
+    user = "0";
+    ports = [ "127.0.0.1:6901:6901" ];
+    extraOptions = [ "--shm-size=512m" ];
+    environment = {
+      TZ = config.time.timeZone;
+      XDG_RUNTIME_DIR = "/run/user/1000";
+    };
+    environmentFiles = [ config.sops.secrets.kasm-discord.path ];
+    volumes = [
+      # keeps Discord logged in across restarts
+      "/var/lib/kasm-discord/config:/home/kasm-user/.config"
+      # ipc sockets here
+      "/run/ms-discord-ipc-kasm:/run/user/1000"
+    ];
+    # entrypoint script is passed via cmd because --entrypoint takes a single
+    # value; a nix store script's shebang wouldn't exist inside this image
+    entrypoint = "/bin/sh";
+    cmd = [
+      "-c"
+      (
+        ''
+          chmod 755 /run/user/1000
+          chown -R kasm-user:kasm-user /run/user/1000
+          chown -R kasm-user:kasm-user /home/kasm-user/.config
+          sed -i 's|/usr/share/discord/Discord|/usr/bin/discord|g' /dockerstartup/custom_startup.sh
+        ''
+        # keep sockets usable by the MS container
+        + ''
+          (
+            while true; do
+              for socket in /run/user/1000/discord-ipc-*; do
+                [ -S "$socket" ] && chmod 777 "$socket"
+              done
+              sleep 2
+            done
+          ) &
+          exec su kasm-user -c '/dockerstartup/kasm_default_profile.sh /dockerstartup/vnc_startup.sh /dockerstartup/kasm_startup.sh'
+        ''
+      )
     ];
   };
 
@@ -175,9 +237,18 @@ in
     };
   };
   systemd.services.docker-multi-scrobbler = {
-    wants = [ "ms-discord-ipc-relay.service" ];
-    after = [ "ms-discord-ipc-relay.service" ];
+    wants = [
+      "ms-discord-ipc-relay.service"
+      "docker-kasm-discord.service"
+    ];
+    after = [
+      "ms-discord-ipc-relay.service"
+      "docker-kasm-discord.service"
+    ];
   };
+
+  # dir must exist before the kasm container bind-mounts it
+  systemd.tmpfiles.rules = [ "d /run/ms-discord-ipc-kasm 0755 root root -" ];
 
   sops.envFiles.multi-scrobbler = {
     BRAYDEN_LASTFM_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
@@ -185,5 +256,8 @@ in
     MY_PLEX_TOKEN = "op://Private/sqrukknhtojit3kzwplkvy3zji/Token";
     LISTENBRAINZ_TOKEN_BRAYDEN = "op://Private/znfmpixlwza3yyoimjwwhs22mu/BRAYDEN USER TOKEN";
     LISTENBRAINZ_TOKEN_MEOW = "op://Private/znfmpixlwza3yyoimjwwhs22mu/User Token";
+  };
+  sops.envFiles.kasm-discord = {
+    VNC_PW = "op://Private/x4h2ckdi3lhp4crizpnjgwlzfm/password";
   };
 }
