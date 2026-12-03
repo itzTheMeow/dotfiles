@@ -4,3 +4,7 @@ new modules to check:
 - services.forgejo-runner.instances
 - programs.vlc.enable
 - programs.xtool.enable
+
+new programs:
+
+- https://codeberg.org/wvhulle/bootvine
