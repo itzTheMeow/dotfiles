@@ -19,7 +19,7 @@ in
       LASTFM_REDIRECT_URI = "https://xela.codes/lastfm/callback";
       PLEX_ID = "plex";
       PLEX_URL = "http://${config.apps.plex.ip}:${config.apps.plex.portString}";
-      PLEX_USERS_ALLOW = "brayden.indigo";
+      PLEX_USERS_ALLOW = "Brayden Baker";
     };
     environmentFiles = [
       config.sops.secrets.multi-scrobbler.path
