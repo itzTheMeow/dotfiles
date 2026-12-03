@@ -10,7 +10,7 @@ let
   uid = "65532";
   plex = config.apps.plex;
 
-  _meow = "Meow Cat";
+  _meow = "ALEXMEOW4560";
   _brayden = "Brayden Baker";
 
   msConfig = (pkgs.formats.json { }).generate "multi-scrobbler-config.json" {
