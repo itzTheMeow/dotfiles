@@ -128,7 +128,7 @@ in
     domain = "rproxy-art.itsmeow.cat";
     enableDNS = true;
   };
-  services.nginx.httpConfig = ''
+  services.nginx.appendHttpConfig = ''
     limit_req_zone $binary_remote_addr zone=multi-scrobbler:10m rate=5r/s;
   '';
   nginx.proxy.${config.apps.multi-scrobbler.domain} = {
