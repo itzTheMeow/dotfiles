@@ -2,6 +2,7 @@
   config,
   host,
   pkgs,
+  xelib,
   ...
 }:
 let
@@ -9,9 +10,16 @@ let
   dataDir = "/var/lib/multi-scrobbler";
   uid = "65532";
   plex = config.apps.plex;
+  flynn = xelib.hosts.flynn;
 
+  applicationId = "1577934237959458867";
   _meow = "ALEXMEOW4560";
   _brayden = "Brayden Baker";
+  matchUser = u: {
+    type = "match";
+    user = [ u ];
+    onFailureAction = "discard";
+  };
 
   msConfig = (pkgs.formats.json { }).generate "multi-scrobbler-config.json" {
     sources = [
@@ -39,13 +47,7 @@ let
           secret = "[[BRAYDEN_LASTFM_SECRET]]";
           redirectUri = "https://xela.codes/lastfm/callback";
         };
-        options.playTransform.preCompare = [
-          {
-            type = "match";
-            user = [ _brayden ];
-            onFailureAction = "discard";
-          }
-        ];
+        options.playTransform.preCompare = [ (matchUser _brayden) ];
       }
       {
         type = "listenbrainz";
@@ -54,13 +56,7 @@ let
           username = "chefsterbaker";
           token = "[[LISTENBRAINZ_TOKEN_BRAYDEN]]";
         };
-        options.playTransform.preCompare = [
-          {
-            type = "match";
-            user = [ _brayden ];
-            onFailureAction = "discard";
-          }
-        ];
+        options.playTransform.preCompare = [ (matchUser _brayden) ];
       }
       {
         type = "listenbrainz";
@@ -70,13 +66,18 @@ let
           username = "ALEXMEOW4560";
           token = "[[LISTENBRAINZ_TOKEN_MEOW]]";
         };
-        options.playTransform.preCompare = [
-          {
-            type = "match";
-            user = [ _meow ];
-            onFailureAction = "discard";
-          }
-        ];
+        options.playTransform.preCompare = [ (matchUser _meow) ];
+      }
+      {
+        type = "discord";
+        id = "discord-meow";
+        name = "Discord (Meow)";
+        data = {
+          inherit applicationId;
+          # relay of desktop app's IPC socket
+          ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
+        };
+        options.playTransform.preCompare = [ (matchUser _meow) ];
       }
     ];
   };

@@ -53,6 +53,7 @@ in
       accent = "#cba6f7"; # Mauve
       ports = {
         beszel-agent = 45876;
+        discord-ipc = 16655;
         ssh = 19487;
         syncthing = 20399;
       };
