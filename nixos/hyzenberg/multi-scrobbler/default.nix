@@ -76,7 +76,7 @@ let
           inherit applicationId;
           # use home-relay workaround
           ipcLocations = [ "/run/discord-ipc/discord-ipc-0" ];
-          #TODO: upstream fix then drop service and:
+          #TODO:pr https://github.com/FoxxMD/multi-scrobbler/issues/824 - upstream fix then drop service and:
           # ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
         };
         options.playTransform.preCompare = [ (matchUser _meow) ];
