@@ -67,7 +67,7 @@ let
         id = "listenbrainz-meow";
         name = "Listenbrainz (Meow)";
         data = {
-          username = "alexmeow4560";
+          username = "ALEXMEOW4560";
           token = "[[LISTENBRAINZ_TOKEN_MEOW]]";
         };
         options.playTransform.preCompare = [
