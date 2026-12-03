@@ -17,6 +17,7 @@ in
       AUTH_MODE = "disabled";
       LASTFM_ID = "unnamed-lfm";
       LASTFM_REDIRECT_URI = "https://xela.codes/lastfm/callback";
+      LB_ID = "listenbrainz";
       PLEX_ID = "plex";
       PLEX_URL = "http://${config.apps.plex.ip}:${config.apps.plex.portString}";
       PLEX_USERS_ALLOW = "Brayden Baker";
@@ -35,5 +36,6 @@ in
     LASTFM_API_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
     LASTFM_SECRET = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/credential";
     PLEX_TOKEN = "op://Private/sqrukknhtojit3kzwplkvy3zji/Token";
+    LB_TOKEN = "op://Private/znfmpixlwza3yyoimjwwhs22mu/BRAYDEN USER TOKEN";
   };
 }
