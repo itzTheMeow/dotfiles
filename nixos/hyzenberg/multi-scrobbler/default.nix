@@ -6,7 +6,7 @@ let
 in
 {
   virtualisation.oci-containers.containers.multi-scrobbler = {
-    image = "docker.io/foxxmd/multi-scrobbler:0.21.0";
+    image = "docker.io/foxxmd/multi-scrobbler:0.21.4";
     user = "${uid}:${uid}";
     autoStart = true;
     ports = [ "${addr}:9078" ];
