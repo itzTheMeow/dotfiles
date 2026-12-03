@@ -18,13 +18,18 @@ in
       LASTFM_ID = "unnamed-lfm";
       LASTFM_REDIRECT_URI = "https://xela.codes/lastfm/callback";
       PLEX_ID = "plex";
-      PLEX_URL = "http://${config.apps.plex.ip}:32400";
+      PLEX_URL = "http://${config.apps.plex.ip}:${config.apps.plex.portString}";
       PLEX_USERS_ALLOW = "brayden.indigo";
     };
     environmentFiles = [
       config.sops.secrets.multi-scrobbler.path
     ];
   };
+
+  # open plex in the firewall for docker
+  networking.firewall.extraCommands = ''
+    iptables -A INPUT -i docker0 -p tcp --dport ${config.apps.plex.portString} -j ACCEPT
+  '';
 
   sops.envFiles.multi-scrobbler = {
     LASTFM_API_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
