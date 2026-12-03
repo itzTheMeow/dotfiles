@@ -74,8 +74,10 @@ let
         name = "Discord (Meow)";
         data = {
           inherit applicationId;
-          # relay of desktop app's IPC socket
-          ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
+          # use home-relay workaround
+          ipcLocations = [ "/run/discord-ipc/discord-ipc-0" ];
+          #TODO: upstream fix then drop service and:
+          # ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
         };
         options.playTransform.preCompare = [ (matchUser _meow) ];
       }
@@ -91,6 +93,7 @@ in
     volumes = [
       "${dataDir}:/config"
       "${msConfig}:/config/config.json:ro"
+      "/run/ms-discord-ipc:/run/discord-ipc:ro"
     ];
     environment = {
       TZ = config.time.timeZone;
@@ -106,6 +109,32 @@ in
   networking.firewall.extraCommands = ''
     iptables -A INPUT -i docker0 -p tcp --dport ${plex.portString} -j ACCEPT
   '';
+
+  # local unix-socket reverse relay to flynn's Discord IPC relay. MS 0.21.4's
+  # file/AIO config validation double-runs the ipcLocations transform, so
+  # host:port entries (converted to [port, host] tuples on the first pass)
+  # always fail the second pass - a socket path passes through unchanged.
+  # mode 0666: container runs as distroless uid 65532; socket only reachable
+  # by local processes and this container.
+  systemd.services.ms-discord-ipc-relay = {
+    description = "Unix socket relay to flynn's Discord IPC";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.socat}/bin/socat UNIX-LISTEN:/run/ms-discord-ipc/discord-ipc-0,fork,mode=0666 TCP:${flynn.ip}:${
+        toString flynn.ports."discord-ipc"
+      }";
+      Restart = "always";
+      RestartSec = 5;
+      RuntimeDirectory = "ms-discord-ipc";
+      RuntimeDirectoryMode = "0755";
+    };
+  };
+  systemd.services.docker-multi-scrobbler = {
+    wants = [ "ms-discord-ipc-relay.service" ];
+    after = [ "ms-discord-ipc-relay.service" ];
+  };
 
   sops.envFiles.multi-scrobbler = {
     BRAYDEN_LASTFM_KEY = "op://Private/3mgphqtpmtklwoaud2hbenuyy4/username";
