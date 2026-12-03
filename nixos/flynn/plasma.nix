@@ -1,6 +1,11 @@
 { pkgs, ... }: {
   home-manager.importUser = [
     (_: {
+      home.file.".local/share/user-places.xbel" = {
+        force = true;
+        source = ./user-places.xbel;
+      };
+
       programs.plasma = {
         kickoff.favorites = [
           "applications:kitty.desktop"
