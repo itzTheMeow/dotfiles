@@ -9,7 +9,7 @@
       systemd.user.services.discord-ipc-relay = {
         Unit.Description = "Relay Discord IPC socket over tailscale";
         Install.WantedBy = [ "default.target" ];
-        serviceConfig = {
+        Service = {
           ExecStart = "${pkgs.socat}/bin/socat TCP-LISTEN:${
             toString host.ports."discord-ipc"
           },reuseaddr,fork,bind=${host.ip} UNIX-CONNECT:%t/discord-ipc-0";
