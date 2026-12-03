@@ -134,6 +134,8 @@ in
   # containerized Discord (kasmcord) for Brayden's rich presence
   # follows https://github.com/FoxxMD/multi-scrobbler/issues/711
   # ssh -L 6901:127.0.0.1:6901 -p 12896 walt@100.64.0.3
+  # Username: kasm_user
+  # Password in 1Password
   virtualisation.oci-containers.containers.kasm-discord = {
     image = "docker.io/kasmweb/discord:1.19.0";
     autoStart = true;
