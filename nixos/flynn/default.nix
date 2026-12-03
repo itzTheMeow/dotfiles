@@ -43,6 +43,23 @@
       # check fails on github CI, ts will be removed soon anyway
       doInstallCheck = false;
     }))
+
+    #TODO: move into features or something
+    # development
+    gh
+    mongodb-compass
+    okteta
+    sqlitebrowser
+    yaak
+
+    # editing
+    blender
+    footage
+    gimp
+    inkscape
+    mayo
+    pinta
+    obs-studio
   ];
 
   sops.groups.system.user-key = {
