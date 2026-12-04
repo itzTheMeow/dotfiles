@@ -102,8 +102,8 @@ let
     directories = flattenPaths entry.directories;
     files = flattenPaths entry.files;
     users.${host.username} = {
-      directories = flattenPaths entry.userDirectories;
-      files = flattenPaths entry.userFiles;
+      directories = map (lib.removePrefix "/") (flattenPaths entry.userDirectories);
+      files = map (lib.removePrefix "/") (flattenPaths entry.userFiles);
     };
   };
 
@@ -111,10 +111,7 @@ let
   mkStoragePaths =
     entry:
     let
-      # flattenPaths prefixes user entries with a leading slash (/.cache/...)
-      usr =
-        p:
-        "${entry.path}/home/${host.username}/${if lib.hasPrefix "/" p then lib.removePrefix "/" p else p}";
+      usr = p: "${entry.path}/home/${host.username}/${p}";
     in
     {
       dirs = lib.concatLists [
