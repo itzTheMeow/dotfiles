@@ -56,15 +56,6 @@ in
     atuin = {
       enable = true;
       daemon.enable = atuinEnableDaemon;
-      #TODO:pr https://github.com/atuinsh/atuin/pull/4380
-      #?       the change is now ATUIN_HOME as an env var
-      #?       which once this pr reaches main and nixpkgs unstable
-      #?       we can drop the patch and use that var instead
-      #?       or eventually we can use the config options
-      # apply patch to add ATUIN_DATA_DIR support so we can relocate it
-      #TODO: this needs fixed since atuin's source changed somewhere and the patch wont apply on unstable
-      # patch removed
-      package = pkgs.atuin;
       settings = {
         key_path = config.sops.groupPaths.atuin.key;
         update_check = false;
@@ -88,7 +79,12 @@ in
     };
   };
 
+  # when ATUIN_HOME is set, config.toml is only ever read from $ATUIN_HOME
+  # point ATUIN_CONFIG_DIR back at the HM-managed config so it stays
+  home.sessionVariables.ATUIN_CONFIG_DIR = "${hm.config.xdg.configHome}/atuin";
+
   systemd.user.services.atuin-daemon.Service.Environment = [
-    "ATUIN_DATA_DIR=${config.environment.sessionVariables.ATUIN_DATA_DIR}"
+    "ATUIN_HOME=${config.environment.sessionVariables.ATUIN_HOME}"
+    "ATUIN_CONFIG_DIR=${hm.config.home.sessionVariables.ATUIN_CONFIG_DIR}"
   ];
 }

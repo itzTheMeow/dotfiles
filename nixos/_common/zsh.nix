@@ -4,7 +4,8 @@
   ...
 }:
 let
-  dataDir = "/etc/atuin/data";
+  atuinHome = "/etc/atuin";
+  dataDir = "${atuinHome}/data";
 in
 {
   home-manager.importAll = [ ./zsh.hm.nix ];
@@ -20,8 +21,11 @@ in
   # keep atuin data dir persisted
   persist.ed.persist.directories = [ dataDir ];
   # set the data dir and create it
-  environment.sessionVariables.ATUIN_DATA_DIR = dataDir;
-  systemd.tmpfiles.rules = [ "d ${dataDir} 0755 ${host.username} users - -" ];
+  environment.sessionVariables.ATUIN_HOME = atuinHome;
+  systemd.tmpfiles.rules = [
+    "d ${atuinHome} 0755 ${host.username} users - -"
+    "d ${dataDir} 0755 ${host.username} users - -"
+  ];
 
   sops.groups.atuin.key = {
     value = "op://Private/xoqbcl4ot4tbfk4ckzp33xikoi/Encryption";
