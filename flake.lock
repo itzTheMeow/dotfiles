@@ -77,11 +77,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1784907296,
-        "narHash": "sha256-UYyGETnsSfPDTFIq/+1Uwe0C5fhqE2cgFXpYHnv8cUc=",
+        "lastModified": 1795982659,
+        "narHash": "sha256-fiweQfHqwEaYXDzVtqWlgJr08HDGGCfXBIAYXijB4L8=",
         "owner": "9001",
         "repo": "copyparty",
-        "rev": "10db4236bf864a2f57b3cb2db42eb93a456ea698",
+        "rev": "a0a2d5211d7196c5fdc485a58b3e4fb94aa0b177",
         "type": "github"
       },
       "original": {
@@ -99,11 +99,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795335154,
-        "narHash": "sha256-ze6rVZWOwL0q50FCVbZvU0rbhllNsaUDokcCrRsdQj4=",
+        "lastModified": 1796323726,
+        "narHash": "sha256-J9U1yTf0Wdxgci7LNm9mS6AiNYrYVeA3/xpzSA1GGVk=",
         "owner": "degoog-org",
         "repo": "degoog",
-        "rev": "e006d50ce20844ea8530f5f6c362d69c2a868d19",
+        "rev": "3a2854a02549c7879bea976b41ab3666bebd33e2",
         "type": "github"
       },
       "original": {
@@ -282,11 +282,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1796328395,
-        "narHash": "sha256-hDdd4i6/pf3rJ62LhO84ikIECw2IzLD4o+91Lr3w54M=",
+        "lastModified": 1796371443,
+        "narHash": "sha256-n7xwNjI1gCc00sBcLo8sWSIa8DNuOb/yCvzSiXHv+G0=",
         "ref": "refs/heads/master",
-        "rev": "a0cfab2f3df79ce1162df0ca707bf5cb07b43ab4",
-        "revCount": 55,
+        "rev": "e5875d308ff087c6c4044d606e432ac1dfb31e32",
+        "revCount": 56,
         "type": "git",
         "url": "https://forge.xela.codes/xela/ios-apt.git"
       },
@@ -315,16 +315,15 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1748162331,
-        "narHash": "sha256-rqc2RKYTxP3tbjA+PB3VMRQNnjesrT0pEofXQTrMsS8=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "7c43f080a7f28b2774f3b3f43234ca11661bf334",
-        "type": "github"
+        "lastModified": 1796214477,
+        "narHash": "sha256-ZObsgHd2N7Qsy3bofHrALI6B64LeCo+rVyVls86RaCs=",
+        "rev": "02c2b5b48355961ddce5bb2b7d5dd1a56449ed65",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/26.05/nixos-26.05.15577.02c2b5b48355/nixexprs.tar.zst"
       },
       "original": {
         "id": "nixpkgs",
-        "ref": "nixos-25.05",
+        "ref": "nixos-26.05",
         "type": "indirect"
       }
     },
