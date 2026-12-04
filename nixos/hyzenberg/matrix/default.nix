@@ -76,6 +76,9 @@ in
     '';
   };
 
+  users.groups.mas = { };
+  systemd.services.matrix-authentication-service.serviceConfig.SupplementaryGroups = [ "mas" ];
+
   # mas
   services.matrix-authentication-service = {
     enable = true;
@@ -140,7 +143,8 @@ in
   sops.groups.matrix-synapse = {
     mas-rsa = {
       value = "op://Private/6xrchf67gk2l53glqwdmjhkavu/emnvkabz6cxppmfpab5dhzy2o4";
-      owner = "matrix-authentication-service";
+      group = "mas";
+      mode = "0440";
     };
     mas-secret = {
       value = "op://Private/6xrchf67gk2l53glqwdmjhkavu/MAS Secret";
@@ -172,7 +176,8 @@ in
         }
       ];
     };
-    owner = "matrix-authentication-service";
+    group = "mas";
+    mode = "0440";
   };
 
   services.nginx.virtualHosts.${app.domain} = {

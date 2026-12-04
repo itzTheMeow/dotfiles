@@ -74,8 +74,20 @@ let
 
   # libreswan compiles out DH2/modp1024 by default, but iOS 6 only negotiates
   # DH2 (confirmed from live connect logs), so a USE_DH2 rebuild is required
+  # TODO:pr upstream deleted DH2/DH22 entirely in 9408ac6a34 (RFC 8247) - the
+  #   next nixpkgs bump past 5.4.x removes USE_DH2 and this override needs a
+  #   pinned/patched libreswan instead
   libreswan = pkgs.libreswan.overrideAttrs (old: {
     makeFlags = old.makeFlags ++ [ "USE_DH2=true" ];
+    # upstream missed the June 2026 KEM->KE rename in the USE_DH2 block
+    # (dead code for them: DH2 is compiled out by default), so it still
+    # references IKE_ALG_KEM / IKEv2_KEM_MODP1024 / .kem_ops
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace lib/libswan/ike_alg_ke.c \
+        --replace-fail ".type = IKE_ALG_KEM," ".type = &ike_alg_ke," \
+        --replace-fail "IKEv2_KEM_MODP1024" "IKEv2_KE_MODP1024" \
+        --replace-fail ".kem_ops = &ike_alg_ke_modp_nss_ops" ".ke_ops = &ike_alg_ke_modp_nss_ops"
+    '';
   });
 
   # dnsmasq tries to resolve its --user name, which needs a passwd entry; the
