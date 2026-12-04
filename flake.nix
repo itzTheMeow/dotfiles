@@ -4,7 +4,6 @@ rec {
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixpkgs-bind916.url = "github:nixos/nixpkgs/4cfcbac24a1e0e57a6a5af28e12438137b93214c";
     flake-utils.url = "github:numtide/flake-utils";
     home-manager = {
       url = "github:itzTheMeow/home-manager/pegasus-frontend";
@@ -23,6 +22,10 @@ rec {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # old nixpkgs versions for legacy software
+    nixpkgs-bind916.url = "github:nixos/nixpkgs/4cfcbac24a1e0e57a6a5af28e12438137b93214c";
+    nixpkgs-2605.url = "github:nixos/nixpkgs/nixos-26.05";
 
     catppuccin = {
       url = "github:catppuccin/nix/release-26.11";
