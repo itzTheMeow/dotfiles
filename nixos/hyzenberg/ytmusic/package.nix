@@ -17,7 +17,7 @@ let
     version = "0.0.0";
     inherit src;
 
-    pnpmDepsHash = "sha256-xVwmfU5r1Fh20RpgXhnqzlojmqfhICThqNjGOY6F7D4=";
+    pnpmDepsHash = "sha256-YyLp3IcnqS0h7kaveKLJ+dMlV5sGHN/JhZZpz/Rzztw=";
     pnpmBuildScript = "start";
 
     # we only want the dist folder

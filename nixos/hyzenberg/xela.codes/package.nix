@@ -16,7 +16,7 @@ buildPnpmPackage {
     hash = "sha256-9KXxQxURTKk2a42ndcXP1+ifIiUEiN+erhg//fpbLmA=";
   };
 
-  pnpmDepsHash = "sha256-jiJmsVpcaRTt/jBHZkABxlR7z+U83fiuZSv1kL50srU=";
+  pnpmDepsHash = "sha256-+5JSbO3tMxepZCz6aCI3xuPIE7dhP7tudjcFJU5OJEo=";
   pnpmBuildScript = "build";
 
   nativeBuildInputs = [ makeWrapper ];

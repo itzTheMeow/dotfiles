@@ -27,7 +27,7 @@ final: prev: {
           inherit (pkg) pname version src;
           pnpm = chosenPNPM;
           # https://nixos.org/manual/nixpkgs/stable/#javascript-pnpm-fetcherVersion
-          fetcherVersion = pkg.pnpmDepsFetcherVersion or 3;
+          fetcherVersion = pkg.pnpmDepsFetcherVersion or 4;
           hash = pkg.pnpmDepsHash;
         };
 
