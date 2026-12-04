@@ -103,6 +103,7 @@ NixOS configuration for personal machines.
   (`/etc/machine-id`, ssh host keys, `trusted-settings.json`, …) then start the failed
   units; later boots replay the bind over an empty target on their own.
 - Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`; classify checks the base instance first so hosts on the unstable base read as stable). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
+- `meow-pc` is an override hostname for flynn.
 
 ## Self-documentation
 
