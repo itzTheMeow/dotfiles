@@ -1,6 +1,6 @@
 #TODO:pr https://github.com/aristocratos/btop/pull/1905
 final: prev: {
-  btop = final.btop.overrideAttrs (old: {
+  btop = prev.btop.overrideAttrs (old: {
     src = final.fetchFromGitHub {
       owner = "itzTheMeow";
       repo = "btop";
