@@ -65,7 +65,7 @@ NixOS configuration for personal machines.
 - **Do not add service-specific items/instructions to AGENTS.md unless explicitly requested.** AGENTS.md is for repo-wide guidance; keep service details in the service's own config file (e.g. garage notes live in `nixos/hyzenberg/garage/default.nix`).
 - **Comment markers** (see `README.md`):
   - `#?INIT:` — something that must be run non-declaratively during machine setup; the `#?`-prefixed lines after it are the commands to run.
-  - `TODO:pr` — waiting on a PR merge. `TODO:26.11` — waiting on next nixpkgs release (nixpkgs 26.11).
+  - `TODO:pr` — waiting on a PR merge. `TODO:XX.XX` — waiting on next nixpkgs release.
 - Modules should follow the repo's `inherit` alphabetized style and use `lib`/`mkOption` for options.
 - Prefer reusing the host table (`xelib.hosts`), `apps`, and the modules in `modules/` over re-declaring per-host configuration.
 - Keep app-level customization out of overlays and patches: host-specific env vars, PATH additions, and bundled plugins/extensions belong in the feature module that enables the app. Prefer the app's own extension mechanism (e.g. plugins that shell out to CLIs) over patching its source.

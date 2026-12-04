@@ -7,6 +7,5 @@
       ideviceinstaller
       ifuse
     ]
-    #TODO:26.11 stable
-    ++ lib.optional (!(builtins.elem "console" host.type)) pkgs.unstable.palera1n;
+    ++ lib.optional (!(builtins.elem "console" host.type)) pkgs.palera1n;
 }

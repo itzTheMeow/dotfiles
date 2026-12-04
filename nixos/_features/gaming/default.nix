@@ -151,8 +151,7 @@ in
       # manage pegasus-frontend
       programs.pegasus-frontend = {
         enable = true;
-        #TODO:26.11 flip back to stable
-        package = pkgs.unstable.pegasus-frontend;
+        package = pkgs.pegasus-frontend;
         theme = {
           package = pkgs.pegasus-theme-gameos-fire-skye;
           settings = {

@@ -3,8 +3,7 @@
   environment.systemPackages = with pkgs; [
     (symlinkJoin {
       name = "vesktop";
-      #TODO:26.11 this can probably go back to regular pkgs if its not vastly different
-      paths = [ unstable.vesktop ];
+      paths = [ vesktop ];
       buildInputs = [ makeWrapper ];
       # add custom user agent so discord will connect through VPN
       postBuild = ''

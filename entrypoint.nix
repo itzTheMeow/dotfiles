@@ -182,11 +182,6 @@ let
         inputs.impermanence.nixosModules.impermanence
         inputs.vscode-server-fix.nixosModules.default
       ]
-      # custom forgejo-runner module from unstable (stable doesn't have it yet)
-      # TODO:26.11 remove this import once the upstream module reaches stable
-      ++ nixpkgs.lib.optionals (!lib.elem hostname unstableHosts) [
-        (inputs.nixpkgs-unstable + "/nixos/modules/services/continuous-integration/forgejo-runner.nix")
-      ]
       ++ [
         # main config
         { imports = hostImports; }

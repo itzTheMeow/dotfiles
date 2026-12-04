@@ -2,7 +2,7 @@ rec {
   description = "My nixos config";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-bind916.url = "github:nixos/nixpkgs/4cfcbac24a1e0e57a6a5af28e12438137b93214c";
     flake-utils.url = "github:numtide/flake-utils";
@@ -24,9 +24,8 @@ rec {
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    #TODO:26.11 - bump to the actual release-26.11
     catppuccin = {
-      url = "github:catppuccin/nix";
+      url = "github:catppuccin/nix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     copyparty = {

@@ -2,7 +2,6 @@
   config,
   hm,
   host,
-  hostname,
   lib,
   pkgs,
   xelib,
@@ -63,19 +62,9 @@ in
       #?       we can drop the patch and use that var instead
       #?       or eventually we can use the config options
       # apply patch to add ATUIN_DATA_DIR support so we can relocate it
-      #TODO:26.11 this needs fixed since atuin's source changed somewhere and the patch wont apply on unstable
-      package =
-        if hostname == "pete" then
-          pkgs.atuin
-        else
-          pkgs.atuin.overrideAttrs (old: {
-            patches = (old.patches or [ ]) ++ [
-              (pkgs.fetchpatch {
-                url = "https://github.com/atuinsh/atuin/commit/6e01ff990f223d2c0ba63742215f2af2111b87ef.patch";
-                hash = "sha256-R4Oo7JgKeYwvp6Wv2YM8CZwAMsx9qy2obAWqIu9azGk=";
-              })
-            ];
-          });
+      #TODO: this needs fixed since atuin's source changed somewhere and the patch wont apply on unstable
+      # patch removed
+      package = pkgs.atuin;
       settings = {
         key_path = config.sops.groupPaths.atuin.key;
         update_check = false;

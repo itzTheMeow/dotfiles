@@ -5,8 +5,7 @@
 }:
 {
   environment.systemPackages = with pkgs; [
-    #TODO:26.11 flip to stable
-    unstable.godot
+    godot
     gdtoolkit_4
   ];
 

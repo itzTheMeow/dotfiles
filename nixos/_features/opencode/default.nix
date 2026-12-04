@@ -20,8 +20,7 @@ in
     (_: {
       programs.opencode = {
         enable = true;
-        # TODO:26.11 use regular nixpkgs opencode
-        package = pkgs.unstable.opencode;
+        package = pkgs.opencode;
         extraPackages = with pkgs; [
           # mcp servers
           mcp-nixos
