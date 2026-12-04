@@ -1,5 +1,5 @@
-{ pkgs, ... }: {
-  environment.systemPackages = [ pkgs.vlc ];
+{ ... }: {
+  programs.vlc.enable = true;
 
   # disable VLC metadata prompt on startup
   home-manager.importUser = [

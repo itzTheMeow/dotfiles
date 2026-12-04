@@ -1,6 +1,5 @@
 new modules to check:
 
-- programs.vlc.enable
 - programs.xtool.enable
 
 new programs:
