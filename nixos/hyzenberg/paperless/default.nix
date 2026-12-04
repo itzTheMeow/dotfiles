@@ -30,6 +30,7 @@ in
 
     settings = {
       PAPERLESS_DISABLE_REGULAR_LOGIN = true;
+      PAPERLESS_CONSUMER_DELETE_DUPLICATES = true;
       PAPERLESS_OCR_LANGUAGE = "eng";
       PAPERLESS_OCR_USER_ARGS = {
         continue_on_soft_render_error = true;
