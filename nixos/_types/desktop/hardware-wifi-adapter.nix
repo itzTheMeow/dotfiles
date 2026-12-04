@@ -1,6 +1,7 @@
 # extra config/drivers for usb wifi adapters
 { config, ... }:
 let
+  #TODO:pr https://github.com/NixOS/nixpkgs/pull/588465 - drop this and go back to normal package
   # 26.11's kmodigest module signing only runs in kbuild's `modules_install`;
   # the driver's custom `install` target just copies the unsigned .ko, leaving
   # no .ko.cer next to it, which the kmod aggregator then hard-fails on when
