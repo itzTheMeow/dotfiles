@@ -19,8 +19,6 @@
   externalRecords ? [ ],
   # static per-host app declarations injected into `config.apps`
   apps ? { },
-  # null = only the shared home/common config is used
-  homeDir ? ./home,
   # machine-local skip-worktree overrides; null = none
   localDir ? ./local,
   # hosts that build against nixpkgs-unstable
@@ -207,7 +205,9 @@ let
             inherit xelib;
           };
           home-manager.sharedModules = home-manager-modules ++ hmModules;
-          home-manager.users.${extras.host.username} = homeDir + "/${hostname}.nix";
+          # explicitly define hm configs just in case
+          home-manager.users.root = { };
+          home-manager.users.${extras.host.username} = { };
         }
       ]
       ++ nixosModules;
@@ -283,7 +283,5 @@ in
   inherit attic;
 
   nixosConfigurations = lib.genAttrs buildableHosts (mkNixosConfiguration "x86_64-linux");
-
-  homeConfigurations = { };
 }
 // inputs.flake-utils.lib.eachDefaultSystem perSystem
