@@ -45,6 +45,28 @@ in
     };
   };
   systemd.services.atticd.after = [ "tailscale-online.service" ];
+
+  # atticd (unstable, includes attic PR #343's chunk indexes) never runs SQLite
+  # ANALYZE; without sqlite_stat1 the planner picks idx-chunk-state-holders for
+  # chunk dedup lookups and scans ~all valid chunks per upload, pegging the
+  # sqlx worker during pushes (https://github.com/zhaofengli/attic/issues/377). Refresh the stats weekly.
+  systemd.services.atticd-analyze = {
+    description = "Refresh SQLite query planner statistics for atticd";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.sqlite}/bin/sqlite3 -cmd 'PRAGMA busy_timeout=30000;' /var/lib/atticd/server.db 'ANALYZE;'";
+    };
+  };
+  systemd.timers.atticd-analyze = {
+    wantedBy = [ "timers.target" ];
+    after = [ "atticd.service" ];
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;
+      RandomizedDelaySec = "1h";
+    };
+  };
+
   environment.systemPackages = [ pkgs.attic-server ];
 
   # allow big binaries to be pushed
