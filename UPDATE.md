@@ -24,5 +24,4 @@ simplifications:
 
 after:
 
-- copyparty $
 - figure out atuin data dirs
