@@ -170,10 +170,12 @@ NixOS configuration for personal machines.
     file mode symlinks while the storage file is absent then switches to a bind once it exists —
     neither state is stable for kconfig files (a plain-file consumer `rm` also replaces a symlink
     with a regular file on its next write, and the then-existing file makes the persist unit fail
-    with "A file already exists!"). Persist such files as an explicit home-manager out-of-store
-    symlink (`hm.config.lib.file.mkOutOfStoreSymlink`, dangling-safe on fresh hosts) plus the
-    storage path in `persist.orphanIgnore`, and make anything that deletes the file symlink-aware
-    (`rm -f "$(readlink -f ...)"`) — see `nixos/_types/kde/{default,plasma.hm}.nix` (appletsrc).
+    with "A file already exists!"). Persist such files via `persist.kconfigFiles`
+    (list of paths relative to the host user's home; `modules/persist.nix` emits the
+    home-manager out-of-store symlink (`hm.config.lib.file.mkOutOfStoreSymlink`,
+    dangling-safe on fresh hosts) into the `home` storage entry, the `persist.orphanIgnore`
+    entry, and a tmpfiles `f` seed rule), and make anything that deletes the file symlink-aware
+    (`rm -f "$(readlink -f ...)"`) — see `nixos/_types/kde/default.nix` (appletsrc).
     Chain facts (verified against kconfig 6.26): the HM fake-drv indirection makes the link
     multi-hop (`~/.config/x` → `home-manager-files/x` → fake-drv → target) — kconfig resolves the
     full chain and writes through it fine **as long as the final target exists**; through a

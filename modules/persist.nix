@@ -254,6 +254,17 @@ in
       '';
     };
 
+    kconfigFiles = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = ''
+        kconfig-managed files (temp file + rename writes) to persist, relative
+        to the host user's home. Impermanence file binds break those writes, so
+        each is exposed via a home-manager out-of-store symlink into the 'home'
+        storage entry, with an empty seed file and an orphan-check exemption.
+      '';
+    };
+
     linkPaths = mkOption {
       type = types.submodule (
         { ... }:
@@ -298,6 +309,24 @@ in
         files = lib.concatLists (map (v: v.files) storagePaths);
         ignore = map (p: "${cfg.settings.dir}/${p}") cfg.orphanIgnore;
       };
+
+    # kconfig files get a home-manager out-of-store symlink into the home
+    # storage entry (kconfig's temp-file + rename writes fail on file bind
+    # mounts), an orphan-check exemption for the storage file, and an empty
+    # seed file so the link target always exists. user entries under /home
+    # store at <path>/home/<user>/... (impermanence appends the mount's name),
+    # so the exemption path is derived from the same storage expression.
+    persist.orphanIgnore = map (
+      file: lib.removePrefix "${cfg.settings.dir}/" "${cfg.ed.home.path}/home/${host.username}/${file}"
+    ) (lib.unique cfg.kconfigFiles);
+
+    home-manager.importUser = map (file: hm: {
+      home.file.${file}.source =
+        hm.config.lib.file.mkOutOfStoreSymlink "${cfg.ed.home.path}/home/${host.username}/${file}";
+    }) (lib.unique cfg.kconfigFiles);
+    # the empty seed files are merged into the single tmpfiles.rules
+    # definition below (two definitions of the same option are an error
+    # within one module), alongside the syncthing dir rules
 
     boot.initrd.supportedFilesystems = [ "btrfs" ];
 
@@ -388,12 +417,17 @@ in
     };
     # enable /z/sync but dont persist anything from it
     persist.ed.sync = mkIf usingSyncthing { };
-    # make sure bind mounted directories exist on the persistent dir
-    systemd.tmpfiles.rules = lib.mkIf usingSyncthing (
-      map (name: "d ${config.persist.ed.sync.path}/${name} 0755 ${host.username} users -") (
-        builtins.attrNames cfg.sync
+    # make sure bind mounted directories exist on the persistent dir, and seed
+    # empty kconfig seed files so their out-of-store symlinks are never dangling
+    systemd.tmpfiles.rules =
+      map (file: "f ${cfg.ed.home.path}/home/${host.username}/${file} 0644 ${host.username} users - -") (
+        lib.unique cfg.kconfigFiles
       )
-    );
+      ++ lib.optionals usingSyncthing (
+        map (name: "d ${config.persist.ed.sync.path}/${name} 0755 ${host.username} users -") (
+          builtins.attrNames cfg.sync
+        )
+      );
     # set up local syncthing service, using home-manager bc its user-scoped
     home-manager.users.${host.username} = mkIf usingSyncthing {
       services.syncthing = {
