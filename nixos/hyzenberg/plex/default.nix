@@ -47,4 +47,7 @@ in
     port = app.port;
   };
   dnszones.list."${pub.domain}".subdomains."${pub.subdomain}" = xelib.dns.pointHost app.host;
+
+  # this can just go in here - its temporary for plex's music
+  persist.ed.home.directories = [ "/home/meow" ];
 }

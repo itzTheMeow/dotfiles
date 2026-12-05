@@ -4,11 +4,7 @@
     directories = [ "var/lib" ];
     compression = 1;
   };
-
-  persist.ed.home = {
-    directories = [ "/home/meow" ];
-    userDirectories = [
-      ".local"
-    ];
-  };
+  persist.ed.home.userDirectories = [
+    ".local"
+  ];
 }
