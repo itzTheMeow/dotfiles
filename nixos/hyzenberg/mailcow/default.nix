@@ -10,6 +10,8 @@
 }:
 let
   app = config.apps.mailcow;
+  # stuff has to be in this dir
+  dataDir = "/opt/mailcow-dockerized";
 
   mkMailSRV = service: port: {
     inherit service port;
@@ -17,7 +19,14 @@ let
     target = xelib.dns.fqdn xelib.mail.domain;
   };
 
-  updateModule = import ./update.nix { inherit config lib pkgs; };
+  updateModule = import ./update.nix {
+    inherit
+      config
+      dataDir
+      lib
+      pkgs
+      ;
+  };
 
   # env for checker services
   home = "/home/${host.username}";
@@ -35,6 +44,8 @@ lib.mkMerge [
       domain = "mail.xela.codes";
       port = 8099; # set in mailcow.conf
       enableProxy = true;
+
+      description = "Email Service";
     };
 
     # open required ports
@@ -125,8 +136,8 @@ lib.mkMerge [
         docker = "${pkgs.docker}/bin/docker";
       in
       ''
-        cp fullchain.pem /opt/mailcow-dockerized/data/assets/ssl/cert.pem
-        cp key.pem /opt/mailcow-dockerized/data/assets/ssl/key.pem
+        cp fullchain.pem ${dataDir}/data/assets/ssl/cert.pem
+        cp key.pem ${dataDir}/data/assets/ssl/key.pem
 
         # restart required services
         # https://docs.mailcow.email/post_installation/firststeps-ssl/#how-to-use-your-own-certificate
@@ -183,6 +194,8 @@ lib.mkMerge [
         "autodiscover.${xelib.domain}"
       ];
     };
+
+    persist.ed.lib.directories = [ dataDir ];
   }
   (xelib.mkMtaSts xelib.domain)
 ]

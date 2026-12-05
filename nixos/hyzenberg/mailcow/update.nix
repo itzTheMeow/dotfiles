@@ -1,5 +1,6 @@
 {
   config,
+  dataDir,
   lib,
   pkgs,
   ...
@@ -38,7 +39,7 @@
         # all required binaries on PATH. Arguments are forwarded to update.sh.
         set -euo pipefail
 
-        dir=${lib.escapeShellArg "/opt/mailcow-dockerized"}
+        dir=${lib.escapeShellArg dataDir}
         if [[ ! -d "$dir" ]]; then
           echo "mailcow not found at '$dir' - clone it first (https://docs.mailcow.email/getstarted/install/)" >&2
           exit 1
