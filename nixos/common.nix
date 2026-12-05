@@ -352,8 +352,10 @@ in
     kdePackages.elisa
   ];
 
-  # allow other flag for fuse mounts
-  programs.fuse.userAllowOther = true;
+  programs.fuse = {
+    enable = true;
+    userAllowOther = true;
+  };
 
   # default ssh settings
   services.openssh.settings = {
