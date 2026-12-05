@@ -4,7 +4,6 @@ new modules to check:
 
 new programs:
 
-- https://codeberg.org/wvhulle/bootvine
 - https://docs.ipp.nz/
 
 maintenance:

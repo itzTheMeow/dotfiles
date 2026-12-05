@@ -198,6 +198,21 @@ in
   # clear /tmp on boot
   boot.tmp.cleanOnBoot = true;
 
+  # bootvine for cleaner startup look
+  services.bootvine = {
+    enable = true;
+    kmscon.enable = true;
+  };
+  services.kmscon = {
+    useXkbConfig = true;
+    config.font-name = xelib.globals.fonts.terminal.name;
+  };
+  # font defaults for the boot console - desktop can override
+  fonts = {
+    fontconfig.enable = lib.mkDefault true;
+    packages = lib.mkDefault [ xelib.globals.fonts.terminal.package ];
+  };
+
   # enable zram
   zramSwap = {
     enable = true;

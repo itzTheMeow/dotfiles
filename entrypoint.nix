@@ -170,6 +170,9 @@ let
         inputs.sops-nix.nixosModules.sops
         (import ./xelib/opsecrets.nix).nixosModule
 
+        # boot console
+        inputs.bootvine.nixosModules.default
+
         # misc
         inputs.catppuccin.nixosModules.catppuccin
         inputs.copyparty.nixosModules.default

@@ -23,6 +23,12 @@ rec {
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # required for ksmcon despite nixpkgs having a module
+    bootvine = {
+      url = "git+https://codeberg.org/wvhulle/bootvine";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # old nixpkgs versions for legacy software
     nixpkgs-bind916.url = "github:nixos/nixpkgs/4cfcbac24a1e0e57a6a5af28e12438137b93214c";
     nixpkgs-2605.url = "github:nixos/nixpkgs/nixos-26.05";
