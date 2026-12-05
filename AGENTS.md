@@ -86,7 +86,6 @@ NixOS configuration for personal machines.
 - Host dirs auto-import every `.nix` file as a NixOS module (no `*.hm.nix` exclusion, unlike `_common/`) — keep home-manager modules in `_common/`, `_features/`, `modules/`, or a subdir with its own `default.nix`.
 - `nixConfig.extra-substituters`/`keys` need `--accept-flake-config` to take effect in non-NixOS commands. CI relies on this too.
 - Keep `nixConfig` in sync with the NixOS `nix.settings.substituters` on each host (both point to the binary cache).
-- Some configs intentionally target the `nixos-unstable`/custom branches per-host (see the `unstableHosts` param in `entrypoint.nix`) — don't assume all hosts use the same nixpkgs.
 - `.gitignore`: exclude `result` symlinks and qcow2 images.
 - Renamed options (nixpkgs `mkRenamedOptionModule`, e.g. `services.frp.enable` → `services.frp.instances."".enable`) **abort** when their config is read — `tryEval` can't catch it. Anything walking `config.services`/`config.programs` must gate on the options tree first and skip invisible (rename-shim) options — see `enabledPackages` in `modules/track-packages.nix`.
 - `nix eval --expr` does **not** bind `--arg`/`--argstr` — interpolate values into the expr string instead.
@@ -102,7 +101,7 @@ NixOS configuration for personal machines.
   root-subvol originals shadow the bind. One-time fix: delete the stale target files
   (`/etc/machine-id`, ssh host keys, `trusted-settings.json`, …) then start the failed
   units; later boots replay the bind over an empty target on their own.
-- Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`; classify checks the base instance first so hosts on the unstable base read as stable). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
+- Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
 - `meow-pc` is an override hostname for flynn.
 
 ## Self-documentation

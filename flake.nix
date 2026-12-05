@@ -105,6 +105,5 @@ rec {
       externalHosts = nvstlyHosts.hosts;
       externalApps = nvstlyApps.hosts;
       externalRecords = nvstlyApps.extraRecords or [ ];
-      unstableHosts = [ "pete" ];
     });
 }

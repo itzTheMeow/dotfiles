@@ -69,9 +69,8 @@ let
       name;
 
   # classify where a derivation came from by comparing store paths; the base
-  # instance is checked first so hosts whose base *is* the unstable input
-  # (unstableHosts) read as stable, and only genuine `pkgs.unstable` pins
-  # classify as unstable
+  # instance is checked first so base packages read as stable, and only
+  # genuine `pkgs.unstable` pins classify as unstable
   classify =
     attr: out:
     let

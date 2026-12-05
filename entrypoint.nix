@@ -21,8 +21,6 @@
   apps ? { },
   # machine-local skip-worktree overrides; null = none
   localDir ? ./local,
-  # hosts that build against nixpkgs-unstable
-  unstableHosts ? [ ],
   # whether to set up the impure nixpkgs-overlays NIX_PATH machinery.
   # satellite hosts can't use it since `overlays/` lives in this repo.
   impureOverlays ? true,
@@ -89,9 +87,7 @@ let
   mkNixosConfiguration =
     system: hostname:
     let
-      nixpkgs = if lib.elem hostname unstableHosts then inputs.nixpkgs-unstable else inputs.nixpkgs;
-
-      pkgs = import nixpkgs (nixpkgs_args system);
+      pkgs = import inputs.nixpkgs (nixpkgs_args system);
 
       extras = {
         inherit
@@ -163,7 +159,7 @@ let
         # import all enabled features
         ++ map featurePath (import (hostDir + "/features.nix"));
     in
-    nixpkgs.lib.nixosSystem {
+    lib.nixosSystem {
       inherit system;
 
       modules = [
