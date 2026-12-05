@@ -292,7 +292,7 @@ in
     typst
     pandoc
     texliveSmall
-    unstable.yt-dlp # this pretty much stays unstable because it needs to update quickly
+    unstable.yt-dlp # this pretty much stays unstable because it needs to update often
 
     ## networking
     dig
