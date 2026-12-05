@@ -19,10 +19,8 @@
   # also keep retrying the restart
   systemd.services.sshd = {
     after = [ "tailscale-online.service" ];
-    unitConfig = {
-      RestartSec = "15s";
-      StartLimitBurst = 0;
-    };
+    unitConfig.StartLimitBurst = 0;
+    serviceConfig.RestartSec = "15s";
   };
 
   sops.groups.openssh.authorized_key = {
