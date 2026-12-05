@@ -1,4 +1,5 @@
 {
+  config,
   host,
   lib,
   pkgs,
@@ -22,6 +23,107 @@ let
     RS_S3_ACCESS_KEY_ID = "op://Private/wp6url7tpsrnfpldzwd5fputfa/Application Keys/rustic";
     RS_S3_SECRET_ACCESS_KEY = "op://Private/wp6url7tpsrnfpldzwd5fputfa/Application Keys/rustic-key";
   };
+
+  rustic = "${config.programs.rustic-backup.package}/bin/rustic";
+  # same data-verification subset as the scheduled runs
+  tripCheckArgs = lib.optionalString (
+    config.programs.rustic-backup.scheduler.check.readDataSubset != null
+  ) "--read-data --read-data-subset=${config.programs.rustic-backup.scheduler.check.readDataSubset}";
+
+  # the detached payload: backup, check, copy, check, then ntfy. Output
+  # streams to the journal (tee); a failed step alerts ntfy with the error
+  # tail and fails the unit. No prune - trip repos keep every snapshot.
+  tripScript = pkgs.writeShellScriptBin "rustic-trip" ''
+        set -o pipefail
+
+        # $1 is the env file holding the resolved RS_* secrets (NUL-separated
+        # env dump); load and delete it immediately
+        envfile=$1
+        shift
+        tmp=""
+        cleanup() {
+          [ -n "$tmp" ] && rm -f "$tmp"
+          rm -f "$envfile"
+        }
+        trap cleanup EXIT
+        while IFS= read -r -d ''' kv; do
+          case "$kv" in RS_*) export "$kv" ;; esac
+        done < "$envfile"
+        rm -f "$envfile"
+
+        # tools the hooks shell out to (fusermount via wrappers, the rest by
+        # store path; coreutils come from current-system)
+        export PATH="/run/wrappers/bin:$(dirname "${rustic}"):${pkgs.rclone}/bin:${pkgs.jq}/bin:${pkgs.ntfy-sh}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
+        export NTFY_CONFIG="/home/${host.username}/.config/ntfy/client.yml"
+        export RCLONE_CONFIG="/home/${host.username}/.config/rclone/rclone.conf"
+        export NTFY_TOPIC="${config.environment.sessionVariables.NTFY_TOPIC}-backups"
+
+        # run a step: stream its output to the journal as it happens and keep
+        # it in a temp file for the ntfy error tail
+        run_step() {
+          title=$1
+          desc=$2
+          shift 2
+          tmp=$(mktemp) || exit 1
+          if ! "$@" 2>&1 | tee "$tmp"; then
+            ntfy publish \
+              -t "Trip Failed: ''${title}" \
+              "''${desc} failed:
+
+    $(tail -n 10 "$tmp")"
+            exit 1
+          fi
+          cleanup
+        }
+
+        SECONDS=0
+        run_step Backup "backblaze backup" ${rustic} -P backblaze backup "$@"
+        snapid=$(${rustic} -P backblaze snapshots latest --json | jq -r '.[0].snapshots[0].id[0:8]' 2>/dev/null || true)
+        # glacier check is structure-only: the cold bucket is DEEP_ARCHIVE, so
+        # reading data would mean thawing archive objects
+        run_step "Backblaze Check" "backblaze repository check" ${rustic} -P backblaze check ${tripCheckArgs}
+        run_step Copy "copy to glacier" ${rustic} -P backblaze copy
+        run_step "Glacier Check" "glacier repository check" ${rustic} -P glacier check
+
+        ntfy publish \
+          -t "Trip Complete (backblaze → glacier)" \
+          "all steps green
+    snapshot ''${snapid:-unknown}
+    took $((SECONDS / 60))m$((SECONDS % 60))s"
+  '';
+
+  # the foreground entrypoint: unlock 1Password in the terminal, resolve
+  # the secrets, detach the trip
+  tripWrapper = pkgs.writeShellScriptBin "pcloud-rustic-backup" ''
+    # refuse to stack trips
+    if systemctl --user is-active --quiet rustic-trip.service; then
+      echo "error: a trip is already running (journalctl --user -fu rustic-trip)" >&2
+      exit 1
+    fi
+
+    # unlock 1Password here, in the terminal
+    eval "$(op signin)" || exit 1
+
+    # resolve every op:// ref in the runner env files once, up front
+    envfile=$(mktemp "/run/user/$(id -u)/rustic-trip-env.XXXXXX") || exit 1
+    if ! op run \
+      --env-file="${backblazeENV}" \
+      --env-file="${glacierENV}" \
+      -- env -0 > "$envfile"; then
+      rm -f "$envfile"
+      echo "error: resolving 1Password secrets failed" >&2
+      exit 1
+    fi
+
+    # detach into a transient user unit
+    if ! systemd-run --user --unit=rustic-trip --collect \
+      --description="Rustic pcloud trip" \
+      "${tripScript}/bin/rustic-trip" "$envfile" "$@"; then
+      rm -f "$envfile"
+      exit 1
+    fi
+    echo "trip started; follow: journalctl --user -fu rustic-trip"
+  '';
 
   profileData = {
     flynn = {
@@ -327,4 +429,6 @@ in
       };
     };
   };
+
+  environment.systemPackages = [ tripWrapper ];
 }
