@@ -105,6 +105,8 @@ in
 
     # disable screen edge effects
     configFile.kwinrc."Effect-overview".BorderActivate = "9";
+    # disable autocaps for on-screen keyboard
+    configFile.plasmakeyboardrc.General.autoCapitalizationEnabled = false;
 
     #TODO: for some reason this doesnt work properly
     dataFile = {
