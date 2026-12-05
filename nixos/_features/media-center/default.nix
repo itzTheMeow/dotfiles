@@ -15,6 +15,8 @@ let
     dir-cache-time = "168h";
     poll-interval = "3m";
     buffer-size = "128M";
+    vfs-cache-max-size = "64G";
+    vfs-cache-max-age = "168h";
   };
 in
 {
