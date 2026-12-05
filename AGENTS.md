@@ -180,3 +180,8 @@ NixOS configuration for personal machines.
     _dangling_ chain it exits "successfully" and silently drops every write, so anything that
     deletes the target must recreate it (`touch`), and a boot-time tmpfiles `f` rule seeds it —
     see the panels `preCMD` in plasma-manager and the tmpfiles rule in `_types/kde/default.nix`.
+    - Hand-writing kconfig files for a reconcile-style writer: kconfig saves group entries
+      alphabetically with a blank line between groups, so emit that shape to stay byte-stable
+      across UI re-saves (see the bigscreen-favs writer in `modules/bigscreen-favorites.hm.nix`).
+      Also: `/etc/set-environment`'s `XDG_DATA_DIRS` carries unexpanded `$HOME`/`$USER` strings —
+      systemd user units (e.g. pre-login ones) must not rely on splitting it for path resolution.
