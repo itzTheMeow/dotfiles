@@ -121,29 +121,30 @@ in
         fi
 
         if [ "$currentState" != "$savedState" ]; then
-          ${pkgs.xvfb-run}/bin/xvfb-run -a ${pkgs.bash}/bin/bash -c ${pkgs.writeScript "updateWinePrefix" ''
-            export WINEDEBUG="-all" # disable debugging
-            export WINEDLLOVERRIDES="mscoree=n" # disable mono popup
+          ${pkgs.systemd}/bin/systemd-inhibit --what="sleep" \
+            ${pkgs.xvfb-run}/bin/xvfb-run -a ${pkgs.bash}/bin/bash -c ${pkgs.writeScript "updateWinePrefix" ''
+              export WINEDEBUG="-all" # disable debugging
+              export WINEDLLOVERRIDES="mscoree=n" # disable mono popup
 
-            # initial update
-            ${winebin}boot -u
-            ${winebin}server -w
+              # initial update
+              ${winebin}boot -u
+              ${winebin}server -w
 
-            # register any DLLs that didnt get registered on the 32 bit system
-            for dll in mmdevapi.dll wbemprox.dll; do
-              ${winebin} 'C:\windows\syswow64\regsvr32.exe' /s $dll
-            done
+              # register any DLLs that didnt get registered on the 32 bit system
+              for dll in mmdevapi.dll wbemprox.dll; do
+                ${winebin} 'C:\windows\syswow64\regsvr32.exe' /s $dll
+              done
 
-            # register the dotnet version
-            ${winebin} regedit ${pkgs.writeText "setup.reg" ''
-              Windows Registry Editor Version 5.00
+              # register the dotnet version
+              ${winebin} regedit ${pkgs.writeText "setup.reg" ''
+                Windows Registry Editor Version 5.00
 
-              [HKEY_LOCAL_MACHINE\Software\dotnet\Setup\InstalledVersions\x64\sharedhost]
-              "Path"="C:\\Program Files\\dotnet\\"
-              "Version"="${builtins.head (builtins.attrNames (builtins.readDir "${pkgs.xela-wine-prefix}/drive_c/Program Files/dotnet/shared/Microsoft.NETCore.App"))}"
-            ''}
-            ${winebin}server -w
-          ''}
+                [HKEY_LOCAL_MACHINE\Software\dotnet\Setup\InstalledVersions\x64\sharedhost]
+                "Path"="C:\\Program Files\\dotnet\\"
+                "Version"="${builtins.head (builtins.attrNames (builtins.readDir "${pkgs.xela-wine-prefix}/drive_c/Program Files/dotnet/shared/Microsoft.NETCore.App"))}"
+              ''}
+              ${winebin}server -w
+            ''} < /dev/null
           echo "$currentState" > "$stateFile"
         fi
       '';
