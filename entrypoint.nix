@@ -7,23 +7,23 @@
   everything else (modules, overlays, pkgs, xelib, common, types, features).
 */
 {
-  self,
-  inputs,
-  nixConfig,
-  nixosDir,
-  hosts,
-  trustedHosts,
-  # hosts/apps from satellite repos, consumed by ssh + headscale here
-  externalHosts ? { },
-  externalApps ? { },
-  externalRecords ? [ ],
   # static per-host app declarations injected into `config.apps`
   apps ? { },
-  # machine-local skip-worktree overrides; null = none
-  localDir ? ./local,
+  externalApps ? { },
+  # hosts/apps from satellite repos, consumed by ssh + headscale here
+  externalHosts ? { },
+  externalRecords ? [ ],
+  hosts,
   # whether to set up the impure nixpkgs-overlays NIX_PATH machinery.
   # satellite hosts can't use it since `overlays/` lives in this repo.
   impureOverlays ? true,
+  inputs,
+  # machine-local skip-worktree overrides; null = none
+  localDir ? ./local,
+  nixConfig,
+  nixosDir,
+  self,
+  trustedHosts,
 }:
 let
   inherit (inputs.nixpkgs) lib;
@@ -216,7 +216,13 @@ let
       lib = pkgs.lib;
 
       # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
-      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
+      # pedantix layers configurable reordering (function args, attrs, ...) on top of nixfmt
+      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs {
+        imports = [
+          ./treefmt.nix
+          inputs.pedantix.treefmtModules.default
+        ];
+      };
 
       # maps all *.package.nix files to their directory name
       # appends the * part if it exists

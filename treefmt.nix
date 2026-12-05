@@ -2,7 +2,14 @@
 {
   projectRootFile = "flake.nix";
 
-  programs.nixfmt.enable = true;
+  # pedantix runs nixfmt
+  programs.pedantix = {
+    enable = true;
+    settings = {
+      attrs.sort = false;
+      args.sort = true;
+    };
+  };
   programs.gofmt.enable = true;
   programs.prettier.enable = true;
   programs.shfmt.enable = true;

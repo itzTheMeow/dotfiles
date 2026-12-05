@@ -4,12 +4,12 @@
 # YAML, JSON is valid YAML, and building it like this keeps hand-written
 # indentation and escaping out of the module.
 {
-  mountUnit,
-  username,
   authorizedKey,
-  instanceId ? "debian",
   guestWorkspace ? "/home/${username}/workspace",
+  instanceId ? "debian",
+  mountUnit,
   shareTag ? "workspace",
+  username,
 }:
 let
   packages = [

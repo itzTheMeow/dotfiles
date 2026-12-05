@@ -1,14 +1,14 @@
 {
+  externalApps ? { },
+  # hosts/apps/records from satellite dotfiles repos (nvstly)
+  externalHosts ? { },
+  externalRecords ? [ ],
   hostname,
   # merged hosts table + trust list, passed in by mkEntrypoint
   hosts,
-  trustedHosts,
-  # hosts/apps/records from satellite dotfiles repos (nvstly)
-  externalHosts ? { },
-  externalApps ? { },
-  externalRecords ? [ ],
   pkgs,
   self,
+  trustedHosts,
   ...
 }@inputs:
 let
@@ -119,11 +119,11 @@ rec {
     mailcow =
       {
         dkimKey,
+        reportAddr ? "reports@${domain}",
         spfAllowed ? [
           "a"
           "mx"
         ],
-        reportAddr ? "reports@${domain}",
       }:
       with inputs.dns.lib.combinators;
       {
@@ -307,10 +307,10 @@ rec {
     let
       mkMachine =
         {
-          host,
-          name ? host,
           args ? host,
           extraOptions ? { },
+          host,
+          name ? host,
           ...
         }:
         let
@@ -367,13 +367,13 @@ rec {
   # empty-space and folder right-clicks, TopLevel keeps it out of a submenu
   mkDolphinContextAction =
     {
-      name, # desktop file basename
       action, # action key, e.g. "openKittyHere"
-      menuName, # label shown in the context menu
-      icon, # icon name or absolute path
       exec,
-      tryExec ? null,
+      icon, # icon name or absolute path
+      menuName, # label shown in the context menu
       mimeTypes ? [ "inode/directory" ],
+      name, # desktop file basename
+      tryExec ? null,
     }:
     {
       "kio/servicemenus/${name}.desktop" = {

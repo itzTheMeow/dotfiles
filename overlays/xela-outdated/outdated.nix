@@ -4,8 +4,8 @@
 #     'import ./outdated.nix { dir = "/path/to/flake"; data = "/path/merged.json"; }'
 # data: { system, hosts, entries = [{ host, name, attr, source, version }] }
 {
-  dir,
   data,
+  dir,
   # pass nextSrc to get the NEXT column: a tarball URL (the next release
   # branch, resolved by the wrapper script) or "unstable" (fallback until the
   # next branch is cut). leave it off to skip that column entirely.

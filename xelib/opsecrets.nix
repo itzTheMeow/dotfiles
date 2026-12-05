@@ -3,8 +3,8 @@ let
     isNixOS:
     {
       config,
-      lib,
       hostname,
+      lib,
       self,
       ...
     }:

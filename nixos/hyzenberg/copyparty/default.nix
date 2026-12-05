@@ -21,12 +21,12 @@ let
   };
   mkDropVolume =
     {
+      # max expiry time for files
+      expiry,
       # max size of files in `maxUnit` units
       maxSize,
       # file size unit for maxSize
       maxUnit,
-      # max expiry time for files
-      expiry,
       # max amount of uploaded files per `expiry` window
       maxUploads,
     }:

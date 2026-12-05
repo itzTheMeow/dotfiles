@@ -221,11 +221,11 @@ let
   mkProfile =
     name:
     {
-      source,
-      ignore ? null,
       asPath ? null,
-      rclone ? null,
       extra ? { },
+      ignore ? null,
+      rclone ? null,
+      source,
       ...
     }:
     let

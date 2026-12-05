@@ -20,7 +20,7 @@ in
     proxy = mkOption {
       type = types.attrsOf (
         types.submodule (
-          { name, config, ... }:
+          { config, name, ... }:
           {
             options = {
               target = mkOption {

@@ -22,6 +22,10 @@ rec {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    pedantix = {
+      url = "github:Swarsel/pedantix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # required for ksmcon despite nixpkgs having a module
     bootvine = {

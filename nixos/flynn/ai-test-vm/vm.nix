@@ -11,19 +11,19 @@
 # guest's home directory and anything the agent installs are thrown away while
 # the host workspace folder survives.
 {
-  username,
-  workspaceDir ? "/home/${username}/ai-workspace",
-  memorySize ? 4096,
-  cores ? 4,
-  diskSize ? "16G",
-  sshPort ? 2222,
-  guestWorkspace ? "/home/${username}/workspace",
-  shareTag ? "workspace",
+  baseImageHash ? "sha256-B/n+Bf58sXAgRwNIMBULrd1myL4G4jO7ImyEqoonUmM=",
   # the generic (not genericcloud) image on purpose: Debian's cloud kernel is
   baseImageUrl ? "https://cloud.debian.org/images/cloud/trixie/20261001-2618/debian-13-generic-amd64-20261001-2618.qcow2",
-  baseImageHash ? "sha256-B/n+Bf58sXAgRwNIMBULrd1myL4G4jO7ImyEqoonUmM=",
-  pkgs,
+  cores ? 4,
+  diskSize ? "16G",
   dns ? "9.9.9.9",
+  guestWorkspace ? "/home/${username}/workspace",
+  memorySize ? 4096,
+  pkgs,
+  shareTag ? "workspace",
+  sshPort ? 2222,
+  username,
+  workspaceDir ? "/home/${username}/ai-workspace",
 }:
 let
   inherit (pkgs) lib;
