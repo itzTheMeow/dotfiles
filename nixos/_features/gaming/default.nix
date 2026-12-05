@@ -83,6 +83,19 @@ in
   # set up syncing for the wine prefix user directory
   persist.sync.wine = "${wineprefixAbsolute}/user";
 
+  # the HM activation runs as a system service without an active session, so
+  # logind denies its sleep inhibitor by default - allow it for just that unit
+  security.polkit.enable = true;
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.login1.inhibit-block-sleep"
+          && subject.user == "${host.username}"
+          && subject.system_unit == "home-manager-${host.username}.service") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
   # minecraft/prism
   environment.systemPackages = with pkgs; [ prismlauncher ];
   persist.sync.prismlauncher = "/home/${host.username}/.local/share/PrismLauncher";
@@ -131,8 +144,13 @@ in
               ${winebin}server -w
 
               # register any DLLs that didnt get registered on the 32 bit system
+              # NOTE: mmdevapi.dll registers fine but its process never exits -
+              # it wedges waiting on the audio service in winedevice (assert in
+              # staging's wine_unix_call). the registration is already persisted
+              # in system.reg by then, so guard with a timeout instead of
+              # trusting the exit code
               for dll in mmdevapi.dll wbemprox.dll; do
-                ${winebin} 'C:\windows\syswow64\regsvr32.exe' /s $dll
+                timeout -k 5 60 ${winebin} 'C:\windows\syswow64\regsvr32.exe' /s $dll || true
               done
 
               # register the dotnet version
@@ -143,6 +161,10 @@ in
                 "Path"="C:\\Program Files\\dotnet\\"
                 "Version"="${builtins.head (builtins.attrNames (builtins.readDir "${pkgs.xela-wine-prefix}/drive_c/Program Files/dotnet/shared/Microsoft.NETCore.App"))}"
               ''}
+
+              # kill the lingering wine services so wineserver actually exits -
+              # the wedged audio winedevice makes a bare `wineserver -w` hang
+              ${winebin}server -k
               ${winebin}server -w
             ''} < /dev/null
           echo "$currentState" > "$stateFile"
