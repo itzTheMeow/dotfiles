@@ -85,11 +85,17 @@ let
         run_step Copy "copy to glacier" ${rustic} -P backblaze copy
         run_step "Glacier Check" "glacier repository check" ${rustic} -P glacier check
 
+        # hours-long trips: render as 2h13m once past the hour mark
+        if [ "$SECONDS" -ge 3600 ]; then
+          took="$((SECONDS / 3600))h$((SECONDS % 3600 / 60))m"
+        else
+          took="$((SECONDS / 60))m$((SECONDS % 60))s"
+        fi
         ntfy publish \
           -t "Trip Complete (backblaze → glacier)" \
           "all steps green
     snapshot ''${snapid:-unknown}
-    took $((SECONDS / 60))m$((SECONDS % 60))s"
+    took ''${took}"
   '';
 
   # the foreground entrypoint: unlock 1Password in the terminal, resolve
