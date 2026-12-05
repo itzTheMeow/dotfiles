@@ -342,7 +342,11 @@ in
         };
         backup = {
           host = "backblaze";
-          glob-files = [ "${./default.glob}" ];
+          glob-files = [
+            "${./default.glob}"
+            # ignore downloads dir too
+            (pkgs.writeText "ignore.glob" "!/mnt/pcloud/Downloads")
+          ];
           snapshots = [
             {
               sources = [ "/mnt/pcloud" ];
