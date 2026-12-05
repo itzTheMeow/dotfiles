@@ -165,6 +165,9 @@ in
           chown -R kasm-user:kasm-user /run/user/1000
           chown -R kasm-user:kasm-user /home/kasm-user/.config
           sed -i 's|/usr/share/discord/Discord|/usr/bin/discord|g' /dockerstartup/custom_startup.sh
+          # the webapp renderer crashes (exit 133) allocating shared memory in
+          # this container - route chromium shared memory through /tmp instead
+          sed -i 's|--no-sandbox|--no-sandbox --disable-dev-shm-usage|' /dockerstartup/custom_startup.sh
         ''
         # keep sockets usable by the MS container
         + ''
