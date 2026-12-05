@@ -111,7 +111,7 @@ let
   mkStoragePaths =
     entry:
     let
-      usr = p: "${entry.path}/home/${host.username}/${p}";
+      usr = p: "${entry.path}/home/${host.username}/${lib.removePrefix "/" p}";
     in
     {
       dirs = lib.concatLists [
