@@ -83,6 +83,7 @@ in
           Information = [
             (srv "degoog")
             (srv "open-webui")
+            (srv "mailcow")
             (srv "freshrss")
             (srv "ntfy")
             (srv "recoll")
