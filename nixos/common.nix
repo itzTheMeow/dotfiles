@@ -401,6 +401,11 @@ in
   };
 
   persist.orphanIgnore = [ "cache" ]; # ignore cache dirs from persistence
+  # dont snapshot regenerable caches
+  persist.settings.wipeOnBoot.clearPaths = [
+    "/root/.cache"
+    "/home/${host.username}/.cache"
+  ];
   persist.ed.persist = {
     directories = [
       {

@@ -159,6 +159,12 @@ in
                       default = 5;
                       description = "How many old root subvolumes to keep.";
                     };
+
+                    clearPaths = mkOption {
+                      type = types.listOf types.str;
+                      default = [ ];
+                      description = "Paths inside the root subvolume to delete before it is moved into old_roots (regenerable state like caches that would otherwise be snapshotted and kept keepCount times).";
+                    };
                   };
                 }
               );
@@ -341,6 +347,10 @@ in
         if [[ -e /btrfs_tmp/root ]]; then
           # clear /tmp before saving to avoid preserving it in old roots
           rm -rf /btrfs_tmp/root/tmp
+          # drop regenerable paths before snapshotting
+          ${lib.concatMapStringsSep "\n" (
+            p: "rm -rf -- \"/btrfs_tmp/root/${lib.removePrefix "/" p}\""
+          ) cfg.settings.wipeOnBoot.clearPaths}
 
           timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/root)" "+%Y-%m-%d_%H-%M-%S")
           mv /btrfs_tmp/root "/btrfs_tmp/old_roots/$timestamp"
