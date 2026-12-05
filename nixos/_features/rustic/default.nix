@@ -131,91 +131,83 @@ let
     echo "trip started; follow: journalctl --user -fu rustic-trip"
   '';
 
-  profileData = {
-    flynn = {
-      source = "/z";
-      password = "op://Private/lfnh7z2hy74wewuw2tqdrxfhsq/password";
-      ignore = [ "/z/cache" ];
-    };
-    hyzenberg = {
-      source = "/";
-      password = "op://Private/o3c3kzrri5dlyphag2smig3vpa/password";
-      ignore = [
-        "/var/lib/forgejo/data/repo-archive"
-        "/var/cache/downloads"
-        "/var/lib/downloads-archive"
-        "/var/lib/recoll"
-
-        "/z/lib/var/lib/forgejo/data/repo-archive"
-        "/z/lib/var/lib/downloads-archive"
-        "/z/lib/var/lib/recoll"
-
-        # docker images/layers are re-pullable, only volumes hold real data
-        "/var/lib/docker/overlay2"
-        "/var/lib/docker/image"
-        "/var/lib/docker/containerd"
-        "/var/lib/docker/containers"
-        "/var/lib/docker/buildkit"
-        "/var/lib/docker/tmp"
-        "/var/lib/docker/runtimes"
-        "/z/lib/var/lib/docker/overlay2"
-        "/z/lib/var/lib/docker/image"
-        "/z/lib/var/lib/docker/containerd"
-        "/z/lib/var/lib/docker/containers"
-        "/z/lib/var/lib/docker/buildkit"
-        "/z/lib/var/lib/docker/tmp"
-        "/z/lib/var/lib/docker/runtimes"
-
-        # regenerable git caches (rewritten constantly by git maintenance)
-        "/var/lib/forgejo/repositories/**/objects/pack/multi-pack-index"
-        "/var/lib/forgejo/repositories/**/objects/info/commit-graph"
-        "/var/lib/forgejo/repositories/**/objects/info/commit-graphs"
-        "/z/lib/var/lib/forgejo/repositories/**/objects/pack/multi-pack-index"
-        "/z/lib/var/lib/forgejo/repositories/**/objects/info/commit-graph"
-        "/z/lib/var/lib/forgejo/repositories/**/objects/info/commit-graphs"
-      ];
-    };
-    ehrman = {
-      source = "/";
-      password = "op://Private/4bs7irl4o4rkmzv7dp25zufsxu/password";
-    };
-
-    downloads = {
-      source = "/var/lib/downloads-archive";
-      password = "op://Private/al7fqilf35fjhnas4t2ix6zrxy/password";
-      # hyzenberg schedules this run, so it needs headless access
-      sopsHosts = [ "hyzenberg" ];
-      asPath = "/";
-      extra = {
-        mount = {
-          path-template = "[{id}]";
-          mount-point = "/mnt/rustic-downloads";
-        };
+  profileData =
+    let
+      #TODO: make more robust by resolving each host's config for persistence values
+      z = config.persist.settings.dir;
+    in
+    {
+      flynn = {
+        source = z;
+        password = "op://Private/lfnh7z2hy74wewuw2tqdrxfhsq/password";
+        ignore = [ "${z}/cache" ];
       };
-    };
+      hyzenberg = {
+        source = z;
+        password = "op://Private/o3c3kzrri5dlyphag2smig3vpa/password";
+        ignore =
+          # /var/lib ignores
+          (
+            map (d: "${z}/lib/var/lib/${d}") [
+              "downloads-archive"
+              "forgejo/data/repo-archive"
+              "recoll"
+              # docker images/layers are re-pullable
+              "docker/buildkit"
+              "docker/containerd"
+              "docker/containers"
+              "docker/image"
+              "docker/overlay2"
+              "docker/runtimes"
+              "docker/tmp"
+              # regenerable git caches (will be rewritten by git maintenance)
+              "forgejo/repositories/**/objects/info/commit-graph"
+              "forgejo/repositories/**/objects/info/commit-graphs"
+              "forgejo/repositories/**/objects/pack/multi-pack-index"
+            ]
+          );
+      };
+      ehrman = {
+        source = "/";
+        password = "op://Private/4bs7irl4o4rkmzv7dp25zufsxu/password";
+      };
 
-    ipadpro = {
-      source = "/mnt/ipad";
-      password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
-      ignore = [
-        "/mnt/ipad/Library/Audio/Tunings"
-        "/mnt/ipad/System"
-      ];
-      /*
-        rclone = {
-          remote = "ipad:/";
-          args = {
-            "vfs-read-chunk-size" = "128M";
-            "vfs-read-chunk-size-limit" = "off";
-            "buffer-size" = "128M";
-            "transfers" = "16";
-            "checkers" = "16";
-            "sftp-concurrency" = "16";
+      downloads = {
+        source = "/var/lib/downloads-archive";
+        password = "op://Private/al7fqilf35fjhnas4t2ix6zrxy/password";
+        # hyzenberg schedules this run, so it needs headless access
+        sopsHosts = [ "hyzenberg" ];
+        asPath = "/";
+        extra = {
+          mount = {
+            path-template = "[{id}]";
+            mount-point = "/mnt/rustic-downloads";
           };
         };
-      */
+      };
+
+      ipadpro = {
+        source = "/mnt/ipad";
+        password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
+        ignore = [
+          "/mnt/ipad/Library/Audio/Tunings"
+          "/mnt/ipad/System"
+        ];
+        /*
+          rclone = {
+            remote = "ipad:/";
+            args = {
+              "vfs-read-chunk-size" = "128M";
+              "vfs-read-chunk-size-limit" = "off";
+              "buffer-size" = "128M";
+              "transfers" = "16";
+              "checkers" = "16";
+              "sftp-concurrency" = "16";
+            };
+          };
+        */
+      };
     };
-  };
 
   # build a host-style profile: backs up `source` into the profile's own repo
   mkProfile =
