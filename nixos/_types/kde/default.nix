@@ -56,9 +56,10 @@ in
 
   home-manager.importUser = [
     ./plasma.hm.nix
-
-    # needs persisted so the favorites writer can read it on boot
-    # we need to persist this via a symlink so kconfig can write it
+  ]
+  # needs persisted so the favorites writer can read it on boot
+  # persisted via a symlink so kconfig can write it - only when persistence enabled
+  ++ lib.optionals (config.persist.settings.device != null) [
     (hm: {
       home.file.".config/plasma-org.kde.plasma.desktop-appletsrc".source =
         hm.config.lib.file.mkOutOfStoreSymlink "${config.persist.ed.home.path}/${appletsrc}";
