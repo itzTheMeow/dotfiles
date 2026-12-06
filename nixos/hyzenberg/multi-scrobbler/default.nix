@@ -107,8 +107,7 @@ let
 in
 {
   virtualisation.oci-containers.containers.multi-scrobbler = {
-    #TODO:pr https://github.com/FoxxMD/multi-scrobbler/issues/824 - bump version when released
-    image = "docker.io/foxxmd/multi-scrobbler:edge";
+    image = "docker.io/foxxmd/multi-scrobbler:0.21.5";
     user = "${uid}:${uid}";
     autoStart = true;
     ports = [ "${config.apps.multi-scrobbler.ip}:${config.apps.multi-scrobbler.portString}:9078" ];
