@@ -98,10 +98,7 @@ let
         data = {
           inherit applicationId;
           artwork = [ "itsmeow.cat" ];
-          # use home-relay workaround
-          ipcLocations = [ "/run/discord-ipc/discord-ipc-0" ];
-          #TODO:pr https://github.com/FoxxMD/multi-scrobbler/issues/824 - upstream fix then drop service and:
-          # ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
+          ipcLocations = [ "${flynn.ip}:${toString flynn.ports.discord-ipc}" ];
         };
         options.playTransform.preCompare = [ (matchUser _meow) ];
       }
@@ -110,14 +107,14 @@ let
 in
 {
   virtualisation.oci-containers.containers.multi-scrobbler = {
-    image = "docker.io/foxxmd/multi-scrobbler:0.21.4";
+    #TODO:pr https://github.com/FoxxMD/multi-scrobbler/issues/824 - bump version when released
+    image = "docker.io/foxxmd/multi-scrobbler:edge";
     user = "${uid}:${uid}";
     autoStart = true;
     ports = [ "${config.apps.multi-scrobbler.ip}:${config.apps.multi-scrobbler.portString}:9078" ];
     volumes = [
       "${dataDir}:/config"
       "${msConfig}:/config/config.json:ro"
-      "/run/ms-discord-ipc:/run/discord-ipc:ro"
       "/run/ms-discord-ipc-kasm:/run/discord-kasm:ro"
       "${patchedDiscordUtils}:/app/src/backend/common/vendor/discord/DiscordUtils.ts:ro"
     ];
@@ -220,36 +217,9 @@ in
     };
   };
 
-  # local unix-socket reverse relay to flynn's Discord IPC relay. MS 0.21.4's
-  # file/AIO config validation double-runs the ipcLocations transform, so
-  # host:port entries (converted to [port, host] tuples on the first pass)
-  # always fail the second pass - a socket path passes through unchanged.
-  # mode 0666: container runs as distroless uid 65532; socket only reachable
-  # by local processes and this container.
-  systemd.services.ms-discord-ipc-relay = {
-    description = "Unix socket relay to flynn's Discord IPC";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      ExecStart = "${pkgs.socat}/bin/socat UNIX-LISTEN:/run/ms-discord-ipc/discord-ipc-0,fork,mode=0666 TCP:${flynn.ip}:${
-        toString flynn.ports."discord-ipc"
-      }";
-      Restart = "always";
-      RestartSec = 5;
-      RuntimeDirectory = "ms-discord-ipc";
-      RuntimeDirectoryMode = "0755";
-    };
-  };
   systemd.services.docker-multi-scrobbler = {
-    wants = [
-      "ms-discord-ipc-relay.service"
-      "docker-kasm-discord.service"
-    ];
-    after = [
-      "ms-discord-ipc-relay.service"
-      "docker-kasm-discord.service"
-    ];
+    wants = [ "docker-kasm-discord.service" ];
+    after = [ "docker-kasm-discord.service" ];
   };
 
   # dir must exist before the kasm container bind-mounts it
