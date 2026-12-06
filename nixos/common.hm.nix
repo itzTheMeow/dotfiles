@@ -11,14 +11,6 @@
   home.enableNixpkgsReleaseCheck = false;
   programs.home-manager.enable = true; # manage itself
 
-  # configure SOPS user key if present
-  sops.age =
-    if ((config.sops.groupPaths ? system) && (config.sops.groupPaths.system ? user-key)) then
-      { sshKeyPaths = [ config.sops.groupPaths.system.user-key ]; }
-    else
-      # effectively disable
-      { keyFile = "/dev/null"; };
-
   home.shellAliases = {
     # basic
     ls = "ls --color=auto";

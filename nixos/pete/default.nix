@@ -32,9 +32,4 @@
 
   #!! TEMPORARY FOR TESTING
   systemd.services.home-manager-tv.serviceConfig.TimeoutStartSec = pkgs.lib.mkForce "10s";
-
-  sops.groups.system.user-key = {
-    value = "op://Private/wd7y5xz4qgp5loohnmc4wrj3t4/private key?ssh-format=openssh";
-    owner = host.username;
-  };
 }
