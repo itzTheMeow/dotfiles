@@ -434,14 +434,24 @@ in
           }
           # and machine ID
           "machine-id"
+          # and sops key
+          "sops/age/keys.txt"
         ];
       }
     ];
     # keep dotfiles repo
     userDirectories = [ xelib.locationDir ];
   };
+  #? INIT: create the host's pq sops age identity:
+  #? generate new keys with `age-keygen -pq` and store in 1p
+  #? `mkdir -p <path>` (one of the two below)
+  #? `op read "op://Private/<host item uuid>/identity" > <path>/keys.txt`
+  #? `chmod 600 <path>/keys.txt`
+  #? run `sops-build-secrets`
   # sops needs direct access to the key if impermanence is enabled
-  sops.age.sshKeyPaths = lib.mkIf (config.persist.settings.device != null) [
-    "${config.persist.ed.persist.path}/etc/ssh/ssh_host_ed25519_key"
-  ];
+  sops.age.keyFile =
+    if config.persist.settings.device != null then
+      "${config.persist.ed.persist.path}/etc/sops/age/keys.txt"
+    else
+      "/etc/sops/age/keys.txt";
 }

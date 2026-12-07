@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/1password/onepassword-sdk-go"
-	agessh "github.com/Mic92/ssh-to-age"
 	"github.com/getsops/sops/v3"
 	sopsAes "github.com/getsops/sops/v3/aes"
 	sopsAge "github.com/getsops/sops/v3/age"
@@ -30,12 +29,10 @@ import (
 	sopsVersion "github.com/getsops/sops/v3/version"
 )
 
-// which 1Password items hold a host's age recipients
+// which 1Password item holds a host's age recipient
 type HostConfig struct {
-	// 1Password URI to the host's ssh public key (decrypts system secrets)
+	// 1Password URI to the host's post-quantum age recipient (decrypts system secrets)
 	System string `json:"system"`
-	// 1Password URI to the user's ssh public key (decrypts home-manager secrets)
-	User string `json:"user"`
 }
 
 // the entire config file (just hosts for now)
@@ -47,8 +44,7 @@ type NixConfig =
 // hostname
 map[string](struct {
 	//          filename   config
-	HomeManager map[string]SecretConfig `json:"home-manager"`
-	NixOS       map[string]SecretConfig `json:"nixos"`
+	NixOS map[string]SecretConfig `json:"nixos"`
 })
 type SecretConfig struct {
 	Format string            `json:"format"`
@@ -124,9 +120,9 @@ func main() {
 		panic(err)
 	}
 
-	// fetch and convert every host's pubkeys into age recipients
-	log("fetching pubkeys...")
-	ServerPublicKeys, UserPublicKeys, err := fetchPubkeys(client, cfg)
+	// fetch every host's pq age recipient
+	log("fetching recipients...")
+	Recipients, err := fetchRecipients(client, cfg)
 	if err != nil {
 		panic(err)
 	}
@@ -137,11 +133,6 @@ func main() {
 	if err := shellJSON(&evaluated, "nix", "eval", repo+"#nixosConfigurations", "--json", "--apply", `
 builtins.mapAttrs (name: conf: {
 	nixos = conf.config.sops.opSecrets or {};
-
-	# flattens the home manager config for each user into a single block
-	home-manager = builtins.foldl' (acc: user:
-		acc // (user.sops.opSecrets or {})
-	) {} (builtins.attrValues (conf.config.home-manager.users or {}));
 })`); err != nil {
 		panic(fmt.Errorf("failed to evaluate %s: %w", repo, err))
 	}
@@ -169,9 +160,6 @@ builtins.mapAttrs (name: conf: {
 		for fileName, file := range config.NixOS {
 			processSecretURIs(&secretURIList, file.Keys, fileName, &config.NixOS)
 		}
-		for fileName, file := range config.HomeManager {
-			processSecretURIs(&secretURIList, file.Keys, fileName, &config.HomeManager)
-		}
 		log("found %d new secrets", len(secretURIList)-start)
 	}
 	allSecretURIs := slices.Collect(maps.Keys(secretURIList))
@@ -192,13 +180,8 @@ builtins.mapAttrs (name: conf: {
 	for hostname, config := range configs {
 		log("encrypting secrets for %s...", hostname)
 
-		if masterKey, err := sopsAge.MasterKeyFromRecipient(ServerPublicKeys[hostname]); err == nil {
+		if masterKey, err := sopsAge.MasterKeyFromRecipient(Recipients[hostname]); err == nil {
 			encryptSecrets("NixOS", repo, config.NixOS, masterKey, fetchedSecrets)
-		} else {
-			panic(err)
-		}
-		if masterKey, err := sopsAge.MasterKeyFromRecipient(UserPublicKeys[hostname]); err == nil {
-			encryptSecrets("Home Manager", repo, config.HomeManager, masterKey, fetchedSecrets)
 		} else {
 			panic(err)
 		}
@@ -210,46 +193,36 @@ builtins.mapAttrs (name: conf: {
 	log("done.")
 }
 
-// fetchPubkeys resolves each host's server/user public keys and converts them
-// from ssh to age recipients.
-func fetchPubkeys(client *onepassword.Client, cfg Config) (map[string]string, map[string]string, error) {
+// fetchRecipients resolves each host's post-quantum age recipient from 1Password
+// and validates that it is actually a PQ recipient.
+func fetchRecipients(client *onepassword.Client, cfg Config) (map[string]string, error) {
 	names := slices.Collect(maps.Keys(cfg.Hosts))
 	slices.Sort(names)
 
 	var uris []string
 	for _, name := range names {
-		uris = append(uris, cfg.Hosts[name].System, cfg.Hosts[name].User)
+		uris = append(uris, cfg.Hosts[name].System)
 	}
 
 	fetched, err := client.Secrets().ResolveAll(context.Background(), uris)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	ServerPublicKeys := make(map[string]string)
-	UserPublicKeys := make(map[string]string)
+	Recipients := make(map[string]string)
 	for _, name := range names {
-		hostConfig := cfg.Hosts[name]
-		for _, entry := range []struct {
-			uri    string
-			target map[string]string
-			label  string
-		}{
-			{hostConfig.System, ServerPublicKeys, "server"},
-			{hostConfig.User, UserPublicKeys, "user"},
-		} {
-			resp := fetched.IndividualResponses[entry.uri]
-			if resp.Error != nil {
-				return nil, nil, fmt.Errorf("%s pubkey for %s: %s", entry.label, name, string(resp.Error.Type))
-			}
-			age, err := agessh.SSHPublicKeyToAge([]byte(resp.Content.Secret))
-			if err != nil {
-				return nil, nil, err
-			}
-			entry.target[name] = *age
+		resp := fetched.IndividualResponses[cfg.Hosts[name].System]
+		if resp.Error != nil {
+			return nil, fmt.Errorf("recipient for %s: %s", name, string(resp.Error.Type))
 		}
+		recipient := strings.TrimSpace(resp.Content.Secret)
+		// a classic age1 recipient would silently produce non-post-quantum files
+		if !strings.HasPrefix(recipient, "age1pq1") {
+			return nil, fmt.Errorf("recipient for %s is not post-quantum (want age1pq1..., got %q)", name, recipient[:min(12, len(recipient))])
+		}
+		Recipients[name] = recipient
 	}
-	return ServerPublicKeys, UserPublicKeys, nil
+	return Recipients, nil
 }
 
 func cleanupSecrets(dotfiles string, configs NixConfig) {
@@ -263,10 +236,6 @@ func cleanupSecrets(dotfiles string, configs NixConfig) {
 	expectedDirs := make(map[string]struct{})
 	for _, config := range configs {
 		for _, file := range config.NixOS {
-			expectedFiles[path.Join(dotfiles, file.Path)] = struct{}{}
-			expectedDirs[path.Join(dotfiles, path.Dir(file.Path))] = struct{}{}
-		}
-		for _, file := range config.HomeManager {
 			expectedFiles[path.Join(dotfiles, file.Path)] = struct{}{}
 			expectedDirs[path.Join(dotfiles, path.Dir(file.Path))] = struct{}{}
 		}

@@ -7,7 +7,6 @@ replace github.com/1password/onepassword-sdk-go => github.com/itzTheMeow/onepass
 
 require (
 	github.com/1password/onepassword-sdk-go v0.0.0-00010101000000-000000000000
-	github.com/Mic92/ssh-to-age v0.0.0-20260223045416-df77431428a1
 	github.com/getsops/sops/v3 v3.12.1
 )
 
