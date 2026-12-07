@@ -292,8 +292,10 @@ let
         -CAcreateserial -extfile /tmp/client.ext \
         -out "$IPSEC_CONFDDIR"/certs/client.crt
       # the server p12 is only a transport into the NSS db, so its password is
-      # a throwaway; the client p12 stays passwordless for the iOS identity
-      # payload (if an old iOS ever refuses the modern AES p12 format, regenerate
+      # a throwaway; the client p12's export password is likewise a throwaway
+      # but MUST be embedded as the pkcs12 payload's Password key — a missing
+      # Password key makes iOS prompt "password for certificate (null)" at
+      # install time (if an old iOS ever refuses the modern AES p12 format, regenerate
       # both with -legacy)
       openssl pkcs12 -export -name ipad4-gateway \
         -inkey "$IPSEC_CONFDDIR"/private/server.key.pem \
@@ -304,7 +306,7 @@ let
         -inkey "$IPSEC_CONFDDIR"/private/client.key.pem \
         -in "$IPSEC_CONFDDIR"/certs/client.crt \
         -certfile "$IPSEC_CONFDDIR"/certs/ca.crt \
-        -passout pass: -out "$IPSEC_CONFDDIR"/private/ipad4-client.p12
+        -passout pass:ipad4clip12 -out "$IPSEC_CONFDDIR"/private/ipad4-client.p12
       chmod 600 "$IPSEC_CONFDDIR"/private/*
       ipsec pk12util -i /tmp/server.p12 -W ipad4srvp12
       ipsec certutil -M -n "${caCn}" -t "CT,,"
