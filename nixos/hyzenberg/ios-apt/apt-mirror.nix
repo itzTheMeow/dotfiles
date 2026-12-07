@@ -134,6 +134,10 @@ let
       name = "sparkdev";
       url = "https://sparkdev.me";
     }
+    {
+      name = "hackulous"; # synthetic archive repo, served by ./hackulous
+      url = "https://${subdomain}.${xelib.domain}/__synthetic_hackulo.us";
+    }
   ]
   # procursus has no toplevel Release a bunch of different dists
   ++ [
