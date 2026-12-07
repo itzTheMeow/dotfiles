@@ -28,7 +28,6 @@ let
   # reserved path under the mirror vhost: the mirror serves its own archived
   # copy at /<name>, so the seed metadata lives here to avoid the collision
   seedPath = "/__synthetic_hackulo.us";
-
   deblist = builtins.fromJSON (builtins.readFile ./deblist.json);
 
   release = pkgs.writeText "hackulous-Release" ''
@@ -75,6 +74,8 @@ in
   # the redirect targets must be resolvable at http level, before vhost
   # location matching
   services.nginx.commonHttpConfig = nginxDebMap + "\n";
+  # the seeded deb URIs are too long for the default map hash buckets
+  services.nginx.mapHashBucketSize = 128;
 
   services.nginx.virtualHosts."${subdomain}.${xelib.domain}".locations = {
     # metadata files are served straight from the seed
