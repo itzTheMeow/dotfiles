@@ -108,6 +108,12 @@ func ensureDeb(f *Fetcher, baseURL, repoDir, poolPath string, st *debStatus) {
 	if t.file == "" {
 		return
 	}
+	if t.skip {
+		// previously-confirmed locked, not selected for this run's
+		// locked-retry rotation: carry the old state over untouched
+		st.state, st.reason = t.skipState, t.skipReason
+		return
+	}
 	dest := filepath.Join(repoDir, filepath.FromSlash(t.file))
 	depth := symlinkDepth(t.file)
 	key := poolKeyOf(t)

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -25,26 +26,29 @@ type MissingDeb struct {
 }
 
 type RepoManifest struct {
-	Name          string            `json:"name"`
-	URL           string            `json:"url"`
-	Distribution  string            `json:"distribution,omitempty"`
-	Mirror        string            `json:"mirror"`
-	Status        string            `json:"status"`
-	Error         string            `json:"error,omitempty"`
-	Updated       string            `json:"updated"`
-	LastAttempt   string            `json:"attempted"`
-	Release       map[string]string `json:"release,omitempty"`
-	Indexes       []string          `json:"indexes,omitempty"`
-	Unique        int               `json:"uniquePackages"`
-	Versions      int               `json:"packageVersions"`
-	Debs          int               `json:"debs"`
-	LogicalSize   int64             `json:"logicalBytes"`
-	OK            int               `json:"debsOk"`
-	Missing       []MissingDeb      `json:"missing,omitempty"`
-	Locked        []MissingDeb      `json:"locked,omitempty"`
-	Icons         int               `json:"icons"`
-	Depictions    int               `json:"depictions"`
-	ArchivedBytes int64             `json:"archivedBytes,omitempty"` // filled at landing render, not by syncOne
+	Name         string            `json:"name"`
+	URL          string            `json:"url"`
+	Distribution string            `json:"distribution,omitempty"`
+	Mirror       string            `json:"mirror"`
+	Status       string            `json:"status"`
+	Error        string            `json:"error,omitempty"`
+	Updated      string            `json:"updated"`
+	LastAttempt  string            `json:"attempted"`
+	Release      map[string]string `json:"release,omitempty"`
+	Indexes      []string          `json:"indexes,omitempty"`
+	Unique       int               `json:"uniquePackages"`
+	Versions     int               `json:"packageVersions"`
+	Debs         int               `json:"debs"`
+	LogicalSize  int64             `json:"logicalBytes"`
+	OK           int               `json:"debsOk"`
+	Missing      []MissingDeb      `json:"missing,omitempty"`
+	Locked       []MissingDeb      `json:"locked,omitempty"`
+	// position in the locked-retry rotation (see selectLockedRetry);
+	// advanced every sync so the locked set cycles across runs
+	LockedRetryOffset int   `json:"lockedRetryOffset,omitempty"`
+	Icons             int   `json:"icons"`
+	Depictions        int   `json:"depictions"`
+	ArchivedBytes     int64 `json:"archivedBytes,omitempty"` // filled at landing render, not by syncOne
 }
 
 type DepictRef struct {
@@ -91,6 +95,13 @@ type debTask struct {
 	size string
 	sha  string
 	md5  string
+	// skip marks a task that must not be re-attempted this run: the file
+	// was confirmed locked upstream in a previous run and lost this run's
+	// locked-retry rotation. ensureDeb returns the carried state directly,
+	// without touching the upstream
+	skip       bool
+	skipState  string
+	skipReason string
 }
 
 type debStatus struct {
@@ -399,6 +410,54 @@ func safeRel(p string) (string, bool) {
 
 func poolDir(dataDir string) string { return filepath.Join(dataDir, "_pool") }
 
+// lockedRetryLimit is how many previously-confirmed locked debs one sync
+// re-attempts, rotating through the manifest's locked list so the whole set
+// cycles across runs instead of every sync re-requesting all of them
+// (paid repos: hundreds of guaranteed-403 requests per run, throttled into
+// a crawl by upstream rate limits). 0 disables the cap (legacy behavior:
+// re-attempt everything). APTM_LOCKED_RETRY overrides the default; values
+// <= 0 select the legacy behavior
+const defaultLockedRetry = 16
+
+func lockedRetryLimit() int {
+	if raw := strings.TrimSpace(os.Getenv("APTM_LOCKED_RETRY")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil {
+			return max(n, 0)
+		}
+		log.Printf("env: bad APTM_LOCKED_RETRY %q, using %d", raw, defaultLockedRetry)
+	}
+	return defaultLockedRetry
+}
+
+// selectLockedRetry picks the previously-locked files to re-attempt this
+// run and returns the rotation offset to persist. keys must be the sorted,
+// distinct file list from the previous manifest's locked records; n is the
+// per-run limit and offset the persisted position. Selection stops at the
+// end of the list (no within-run wrap: a short final run ends the cycle)
+// and the offset resets once the list is exhausted, so every locked file
+// is re-attempted exactly once per ceil(len/n) runs. n <= 0 or
+// n >= len(keys) selects everything and resets the offset
+func selectLockedRetry(keys []string, n, offset int) (selected map[string]bool, next int) {
+	selected = map[string]bool{}
+	if len(keys) == 0 {
+		return selected, 0
+	}
+	if n <= 0 || n >= len(keys) {
+		for _, k := range keys {
+			selected[k] = true
+		}
+		return selected, 0
+	}
+	start := ((offset % len(keys)) + len(keys)) % len(keys)
+	for i := 0; i < n && start+i < len(keys); i++ {
+		selected[keys[start+i]] = true
+	}
+	if next = start + n; next >= len(keys) {
+		next = 0
+	}
+	return selected, next
+}
+
 // retryTask rebuilds a debTask from a manifest missing/locked record;
 // md.URL (external-Filename support) restores direct-URL downloads, older
 // manifests (missing the field) survive as plain-path attempts. The stored
@@ -447,6 +506,30 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 		LastAttempt:  formatTime(now),
 	}
 	old := loadManifest(dataDir, name)
+
+	// previously-confirmed locked debs: re-attempt only a bounded rotating
+	// slice this run (lockedRetryLimit); the rest skip their upstream
+	// request and carry the locked status over (see the fresh-plan loop
+	// below). The offset advances every sync so the whole locked set
+	// eventually cycles
+	oldLocked := map[string]MissingDeb{}
+	if old != nil {
+		for _, md := range old.Locked {
+			oldLocked[md.File] = md
+		}
+	}
+	oldLockedKeys := make([]string, 0, len(oldLocked))
+	for f := range oldLocked {
+		oldLockedKeys = append(oldLockedKeys, f)
+	}
+	sort.Strings(oldLockedKeys)
+	selectedLocked, lockedOffset := selectLockedRetry(oldLockedKeys, lockedRetryLimit(), func() int {
+		if old != nil {
+			return old.LockedRetryOffset
+		}
+		return 0
+	}())
+	man.LockedRetryOffset = lockedOffset
 
 	f := NewFetcher(repo.Insecure)
 	// the operator-configured upstream (possibly a LAN host) is exempt from
@@ -594,6 +677,17 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 			logger.Printf("unsafe filename %q skipped", fn)
 			continue
 		}
+		// confirmed locked in a previous run and not selected for this
+		// run's locked-retry rotation: carry the previous record over
+		// verbatim, no upstream call (ensureDeb honors the skip flag).
+		// Files newly appearing in the index are never in oldLocked and
+		// get their first attempt immediately, as before
+		if md, wasLocked := oldLocked[task.file]; wasLocked && !selectedLocked[task.file] {
+			task.skip = true
+			task.skipState = statusLocked
+			task.skipReason = md.Reason
+			task.size, task.sha, task.md5, task.url = md.Size, md.Sha, md.Md5, md.URL
+		}
 		if _, dup := plan[task.file]; dup {
 			continue
 		}
@@ -624,7 +718,22 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 			}
 		}
 		retry(old.Missing)
-		retry(old.Locked)
+		// locked files dropped from the current indexes: only the ones
+		// selected for this run's locked-retry rotation are worth a
+		// request; unselected ones are unreferenced by any client and
+		// leave the manifest (they re-enter fresh if a future index
+		// lists them again)
+		for _, md := range old.Locked {
+			if !present[md.File] && selectedLocked[md.File] {
+				present[md.File] = true
+				task, ok := retryTask(md)
+				if !ok {
+					continue
+				}
+				plan[task.file] = task
+				order = append(order, task.file)
+			}
+		}
 	}
 	sort.Strings(order)
 
@@ -632,7 +741,13 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 	for i := range order {
 		statuses[i] = debStatus{task: plan[order[i]], state: statusOK}
 	}
-	logger.Printf("downloading %d debs", len(order))
+	skipCount := 0
+	for _, t := range plan {
+		if t.skip {
+			skipCount++
+		}
+	}
+	logger.Printf("downloading %d debs (%d locked carried over)", len(order), skipCount)
 	dp := newProgress(logger, "debs", len(order))
 	runPool(4, len(order), func(i int) error {
 		ensureDeb(f, baseURL, repoDir, poolDir(dataDir), &statuses[i])

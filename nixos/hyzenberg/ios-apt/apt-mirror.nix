@@ -224,7 +224,12 @@ in
     description = "Mirror legacy iOS apt repositories";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    environment.APTM_WATCHDOG_MAX = "4h";
+    environment = {
+      APTM_WATCHDOG_MAX = "4h";
+      # locked-retry rotation: paid/403 debs are re-attempted 16 per sync
+      # (cycling through the set) instead of all of them every run
+      APTM_LOCKED_RETRY = "16";
+    };
     serviceConfig = {
       Type = "oneshot";
       ExecStartPre = [
