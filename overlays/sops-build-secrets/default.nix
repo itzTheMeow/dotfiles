@@ -8,7 +8,7 @@ final: prev: {
     buildGoModule {
       name = "sops-build-secrets";
       src = ./.;
-      vendorHash = "sha256-tNp2+hiIcX2WJ3iyyRHXbcj7jvq6IoNfERQfQdhyFy0=";
+      vendorHash = "sha256-5bLTrOeB7dRUBSOGMLDMQzapNIPetxyPNbrHUZhmHlo=";
 
       nativeBuildInputs = [ makeWrapper ];
 
