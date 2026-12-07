@@ -61,7 +61,6 @@
         {
           ".cache" = [
             "mozilla"
-            "nix"
             "rustic"
             "typescript"
           ];

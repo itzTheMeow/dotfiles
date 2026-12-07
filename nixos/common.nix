@@ -408,6 +408,8 @@ in
   ];
   persist.ed.persist = {
     directories = [
+      # nix cache for root
+      "/root/.cache/nix"
       {
         var = {
           lib = [
@@ -439,8 +441,11 @@ in
         ];
       }
     ];
-    # keep dotfiles repo
-    userDirectories = [ xelib.locationDir ];
+    # keep dotfiles repo and nix cache
+    userDirectories = [
+      xelib.locationDir
+      ".cache/nix"
+    ];
   };
   #? INIT: create the host's pq sops age identity:
   #? generate new keys with `age-keygen -pq` and store in 1p
