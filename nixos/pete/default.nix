@@ -36,4 +36,21 @@
 
   #!! TEMPORARY FOR TESTING
   #systemd.services.home-manager-tv.serviceConfig.TimeoutStartSec = pkgs.lib.mkForce "10s";
+
+  persist.settings.wipeOnBoot.enable = true;
+  persist.ed = {
+    persist = {
+      directories = [
+        "/etc/NetworkManager/system-connections"
+        {
+          var = {
+            lib = [
+              "bluetooth"
+              "tailscale"
+            ];
+          };
+        }
+      ];
+    };
+  };
 }

@@ -48,7 +48,7 @@ in
     device = "/dev/disk/by-uuid/bc39c959-30e1-4cbc-8664-def6a02336a6";
     allowDiscards = true;
   };
-  persist.settings.device = "/dev/mapper/cryptroot";
+  persist.settings.device = "/dev/mapper/${luksDevice}";
 
   # boot partition
   fileSystems."/boot" = {
