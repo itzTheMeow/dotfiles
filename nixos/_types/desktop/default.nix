@@ -102,12 +102,21 @@
     };
   };
 
-  persist.ed.home = {
-    userDirectories = [
-      ".config/session" # used by apps to store session data
+  persist.ed = {
+    persist.directories = [
+      "/etc/NetworkManager/system-connections" # saved wifi networks
+      "/var/lib/bluetooth" # bluetooth devices
     ];
-    userFiles = [
-      "Desktop/.directory" # only keep the fact that it exists. nothing on desktop is kept
+    home = {
+      userDirectories = [
+        ".config/session" # used by apps to store session data
+      ];
+      userFiles = [
+        "Desktop/.directory" # only keep the fact that it exists. nothing on desktop is kept
+      ];
+    };
+    cache.userDirectories = [
+      ".local/share/Trash" # global trash folder
     ];
   };
 

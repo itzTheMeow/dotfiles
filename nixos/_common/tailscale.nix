@@ -21,4 +21,6 @@
       '';
     };
   };
+
+  persist.ed.persist.directories = [ "/var/lib/tailscale" ];
 }

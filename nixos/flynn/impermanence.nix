@@ -7,20 +7,6 @@
   persist.settings.wipeOnBoot.enable = true;
 
   persist.ed = {
-    persist = {
-      directories = [
-        "/etc/NetworkManager/system-connections"
-        {
-          var = {
-            lib = [
-              "bluetooth"
-              "tailscale"
-            ];
-          };
-        }
-      ];
-    };
-
     home = {
       userDirectories = [
         ".config/app.yaak.desktop"
@@ -57,7 +43,6 @@
 
     cache = {
       userDirectories = [
-        ".local/share/Trash"
         {
           ".cache" = [
             "mozilla"
