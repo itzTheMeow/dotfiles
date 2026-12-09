@@ -70,22 +70,14 @@
       ++ (map (f: f.package) (builtins.attrValues xelib.globals.fonts));
   };
 
-  # keymapper
-  services.keyd = {
-    enable = true;
-    # wireless tv remote
-    keyboards.remotecontrol = {
-      ids = [ "1915:1001" ];
-      settings.main = {
-        voicecommand = "leftmeta"; # re-bind the voice command button to Super
-      };
-    };
-  };
-
-  # re-map the remote's OK button (KEY_SELECT) to enter at the kernel level
+  # wireless tv remote remaps, applied at the kernel level via hwdb:
+  # - OK (KEY_SELECT) -> enter: keycodes >= 256 get no keysym mapping in
+  #   wayland, so the shell never sees a selection key otherwise
+  # - voice command -> Super (KEY_LEFTMETA): returns to the bigscreen shell
   services.udev.extraHwdb = ''
     evdev:input:b0003v1915p1001*
       KEYBOARD_KEY_161=enter
+      KEYBOARD_KEY_246=leftmeta
   '';
 
   services.tailscale = {
