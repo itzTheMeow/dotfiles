@@ -35,4 +35,17 @@
   programs.kdeconnect.enable = true; # required for bigscreen to launch
 
   persist.settings.wipeOnBoot.enable = true;
+
+  persist.ed = {
+    home = {
+      userDirectories = [
+        ".local"
+        ".wine"
+        "Documents"
+        "Downloads"
+        "Pictures"
+        "Videos"
+      ];
+    };
+  };
 }
