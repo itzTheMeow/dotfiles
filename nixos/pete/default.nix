@@ -1,5 +1,6 @@
 {
   host,
+  lib,
   pkgs,
   ...
 }:
@@ -26,10 +27,13 @@
     };
   };
 
+  # custom hostname for this device
+  networking.hostName = lib.mkForce "tv2";
+
   xdg.portal.configPackages = [ pkgs.kdePackages.plasma-bigscreen ];
   environment.systemPackages = [ pkgs.kdePackages.plasma-bigscreen ];
   programs.kdeconnect.enable = true; # required for bigscreen to launch
 
   #!! TEMPORARY FOR TESTING
-  systemd.services.home-manager-tv.serviceConfig.TimeoutStartSec = pkgs.lib.mkForce "10s";
+  #systemd.services.home-manager-tv.serviceConfig.TimeoutStartSec = pkgs.lib.mkForce "10s";
 }
