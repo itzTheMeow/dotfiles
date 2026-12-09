@@ -65,7 +65,7 @@ in
     pete = {
       username = "tv";
       fullname = "TV";
-      ip = "100.64.0.19";
+      ip = "100.64.0.16";
       type = [
         "desktop"
         "kde"
