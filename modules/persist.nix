@@ -328,6 +328,17 @@ in
     # definition below (two definitions of the same option are an error
     # within one module), alongside the syncthing dir rules
 
+    # switches that add/remove persist.ed entries are inhibited: the new
+    # (or removed) mount units need the btrfs subvolume to exist, which is
+    # only created by the ensure-subvolumes initrd service below at next
+    # boot. use `nixos-rebuild boot` + reboot instead, or force the switch
+    # with NIXOS_NO_CHECK=1. the set of names is folded into one key's value
+    # because the inhibitor comparator only diffs keys present in BOTH
+    # generations — added/removed keys are invisible to it.
+    system.switch.inhibitors.persist-ed-entries = lib.concatStringsSep "," (
+      lib.naturalSort (builtins.attrNames cfg.ed)
+    );
+
     boot.initrd.supportedFilesystems = [ "btrfs" ];
 
     environment.persistence = listToAttrs (
@@ -398,6 +409,47 @@ in
 
         btrfs subvolume create /btrfs_tmp/root
         umount /btrfs_tmp
+      '';
+    };
+
+    # create any missing btrfs subvolumes
+    # runs after wipe-file-systems so a just-created empty root isn't snapshotted by it
+    boot.initrd.systemd.services.ensure-subvolumes = {
+      unitConfig.DefaultDependencies = false;
+      serviceConfig.Type = "oneshot";
+      wantedBy = [ "initrd.target" ];
+      before = [ "sysroot.mount" ];
+
+      requires = [ "${utils.escapeSystemdPath cfg.settings.device}.device" ];
+      after = [
+        "${utils.escapeSystemdPath cfg.settings.device}.device"
+      ]
+      ++ lib.optionals cfg.settings.wipeOnBoot.enable [ "wipe-file-systems.service" ];
+
+      script = ''
+        mkdir /btrfs_tmp
+        mount -o subvolid=5 ${cfg.settings.device} /btrfs_tmp
+
+        ${lib.concatMapStringsSep "\n"
+          (name: ''
+            if [ ! -e /btrfs_tmp/${name} ]; then
+              echo "creating missing btrfs subvolume: ${name}"
+              btrfs subvolume create /btrfs_tmp/${name}
+            fi
+          '')
+          (
+            lib.unique (
+              [
+                "root"
+                "nix"
+              ]
+              ++ builtins.attrNames cfg.ed
+            )
+          )
+        }
+
+        umount /btrfs_tmp
+        rmdir /btrfs_tmp
       '';
     };
 
