@@ -329,18 +329,6 @@ in
     rclone # used by some core services
     screen
   ];
-  # pname => nixpkgs attr fixes for the outdated tracker
-  trackPackages.aliases = {
-    "1password" = "_1password-gui";
-    "1password-cli" = "_1password-cli";
-    Pinta = "pinta";
-    attic = "attic-client";
-    "bash-interactive" = "bashInteractive";
-    "gcc-wrapper" = "gcc";
-    garage = "garage_2";
-    libreoffice = "libreoffice-qt";
-    "pkg-config-wrapper" = "pkg-config";
-  };
 
   environment.sessionVariables = {
     DOTFILES = xelib.location;
@@ -459,4 +447,110 @@ in
       "${config.persist.ed.persist.path}/etc/sops/age/keys.txt"
     else
       "/etc/sops/age/keys.txt";
+
+  # pname => nixpkgs attr fixes for the outdated tracker
+  trackPackages.aliases = {
+    "1password" = "_1password-gui";
+    "1password-cli" = "_1password-cli";
+    Pinta = "pinta";
+    ShellCheck = "shellcheck";
+    attic = "attic-client";
+    "atticd-atticadm" = "attic-client";
+    "bash-interactive" = "bashInteractive";
+    cpupower = "linuxPackages.cpupower";
+    "dejavu-fonts" = "dejavu_fonts";
+    "flutter-wrapped" = "flutter";
+    "freefont-ttf" = "freefont_ttf";
+    "gcc-wrapper" = "gcc";
+    gdtoolkit = "python3Packages.gdtoolkit_4";
+    garage = "garage_2";
+    "liberation-fonts" = "liberation_ttf";
+    libreoffice = "libreoffice-qt";
+    "nerd-fonts-caskaydia-mono" = "nerd-fonts.caskaydia-mono";
+    numpy = "python3Packages.numpy";
+    "pandoc-cli" = "pandoc";
+    "pkg-config-wrapper" = "pkg-config";
+  };
+  # generated wrappers and repo-own/service-built packages with no nixpkgs
+  # upstream to compare against - never resolvable, so drop them from the
+  # report instead of showing permanent n/a rows
+  trackPackages.ignore = [
+    # xela ssh/kitty launchers
+    "ssh-ehrman.desktop"
+    "ssh-huell.desktop"
+    "ssh-hyzenberg.desktop"
+    "ssh-ipad4.desktop"
+    "ssh-ipadpro.desktop"
+    "ssh-jade.desktop"
+    "ssh-macintosh.desktop"
+    "ssh-odroid.desktop"
+    "ssh-pete.desktop"
+    "ssh-raspberrypi.desktop"
+    # repo-own tools
+    "ai-test-vm"
+    "ai-test-vm.desktop"
+    "bootvine"
+    "codearchive"
+    "copyparty-hash"
+    "degoog"
+    "download-organizer"
+    "mailcow-update"
+    "nx"
+    "pcloud-rustic-backup"
+    "restart-mullvad-exit-node"
+    "rustic-backblaze"
+    "rustic-glacier"
+    "sops-build-secrets"
+    "sops-build-secrets-nvstly"
+    "timefinder-electron"
+    "xela-outdated"
+    "xela-utils"
+    # service-built / module-wrapped instances
+    "matrix-synapse"
+    "matrix-synapse-register_new_matrix_user"
+    "nginx"
+    "paperless-manage"
+    "paperless-ngx"
+    "plex-htpc-final"
+    "plexmediaserver"
+    "postgresql"
+    "postgresql-and-plugins"
+    # buildEnv wrappers / docs / bundling noise
+    "beszel-agent.conf"
+    "dummy-fc-dir1"
+    "dummy-fc-dir2"
+    "dummy-xdg-mime-dirs1"
+    "dummy-xdg-mime-dirs2"
+    "extra-hwdb-file"
+    "extra-udev-rules"
+    "fallback-cursor-theme"
+    "geoclue"
+    "glibc-locales"
+    "hm-session-vars.sh"
+    "home-configuration-reference-manpage"
+    "home-manager-path"
+    "hostname-debian"
+    "hyphen-dict-en-us"
+    "hunspell-dict-en-us-large-wordlist"
+    "ipv6-privacy-extensions.rules"
+    "kde"
+    "kio5-plugins-only"
+    "nix-info"
+    "nixos-build-vms"
+    "nixos-container"
+    "nixos-enter"
+    "nixos-install"
+    "nixos-configuration-reference-manpage"
+    "nixos-generate-config"
+    "nixos-help"
+    "nixos-manual-html"
+    "nixos-version"
+    "speech-dispatcher"
+    "stdenv-linux"
+    "steam-devices-udev-rules"
+    "system-path"
+    "texinfo-interactive"
+    "texlive"
+    "tkinter"
+  ];
 }
