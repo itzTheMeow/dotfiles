@@ -77,7 +77,7 @@
     keyboards.remotecontrol = {
       ids = [ "1915:1001" ];
       settings.main = {
-        voicecommand = "f24"; # re-bind the voice command button to F24
+        voicecommand = "leftmeta"; # re-bind the voice command button to Super
       };
     };
   };

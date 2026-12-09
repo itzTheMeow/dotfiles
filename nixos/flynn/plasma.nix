@@ -106,10 +106,6 @@
             "Walk Through Windows Alternative (Reverse)" = "Alt+Shift+Tab";
             "Walk Through Windows of Current Application" = [ ];
             "Walk Through Windows of Current Application (Reverse)" = [ ];
-            "Window Close" = [
-              "Alt+F4"
-              "F24"
-            ];
           };
           "org.kde.spectacle.desktop" = {
             RectangularRegionScreenShot = [
