@@ -10,6 +10,12 @@
         source = pkgs.siyuan-op-unlock;
         recursive = true;
       };
+
+      # Keep plugin enable state out of workspace sync
+      xdg.dataFile."siyuan-data/data/.siyuan/syncignore".text = ''
+        /storage/petal/petals.json
+        /storage/bazaar.json
+      '';
     })
   ];
 
