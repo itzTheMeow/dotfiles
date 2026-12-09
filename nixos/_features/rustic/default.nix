@@ -112,7 +112,7 @@ let
 
     # resolve every op:// ref in the runner env files once, up front
     envfile=$(mktemp "/run/user/$(id -u)/rustic-trip-env.XXXXXX") || exit 1
-    if ! op run \
+    if ! op run --no-masking \
       --env-file="${backblazeENV}" \
       --env-file="${glacierENV}" \
       -- env -0 > "$envfile"; then
