@@ -488,7 +488,7 @@ in
     "d ${stateDir} 0700 root root - -"
     "d ${profilesDir} 0700 root root - -"
     "d ${runDir} 0700 root root - -"
-    #?INIT: paste a headscale pre-auth key here before first boot
+    #? INIT: paste a headscale pre-auth key here before first boot
     #? echo 'TS_AUTHKEY=<key>' > ${runDir}/ipad4.env
     "f+ ${runDir}/ipad4.env 0600 root root - TS_AUTHKEY="
   ];

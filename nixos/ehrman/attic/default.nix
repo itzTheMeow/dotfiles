@@ -15,7 +15,7 @@ in
     enableDNS = true;
   };
 
-  #?INIT:
+  #? INIT:
   #  local admin token
   #? sudo atticd-atticadm make-token --sub admin --validity '999 years' \
   #?   --create-cache '*' --configure-cache '*' \
