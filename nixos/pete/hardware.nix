@@ -4,6 +4,9 @@
   modulesPath,
   ...
 }:
+let
+  luksDevice = "cryptroot";
+in
 {
   imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
 
@@ -11,22 +14,23 @@
     "xhci_pci"
     "ahci"
     "nvme"
-    "usb_storage"
     "usbhid"
+    "usb_storage"
     "sd_mod"
     "sdhci_pci"
   ];
   boot.kernelModules = [ "kvm-intel" ];
 
-  fileSystems."/" = {
-    device = "/dev/mapper/luks-1aa6d9d6-e0c0-4882-94e6-608ecf8fd264";
-    fsType = "ext4";
+  # decrypted luks partition
+  boot.initrd.luks.devices.${luksDevice} = {
+    device = "/dev/disk/by-uuid/a177fa23-dee1-493e-b864-da868114eecb";
+    allowDiscards = true;
   };
-  boot.initrd.luks.devices."luks-1aa6d9d6-e0c0-4882-94e6-608ecf8fd264".device =
-    "/dev/disk/by-uuid/1aa6d9d6-e0c0-4882-94e6-608ecf8fd264";
+  persist.settings.device = "/dev/mapper/${luksDevice}";
 
+  # boot partition
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/F50A-91A2";
+    device = "/dev/disk/by-uuid/B037-F20F";
     fsType = "vfat";
     options = [
       "fmask=0077"
@@ -36,18 +40,16 @@
 
   swapDevices = [
     {
-      device = "/dev/mapper/luks-5e7badd8-c615-499f-a505-97bc1bdf41d7";
+      device = "/dev/disk/by-partuuid/8a9d2ed2-5172-4e7d-ab08-849f97c3a73f";
       randomEncryption = {
         enable = true;
-        # best based on performance
         cipher = "aes-xts-plain64";
-        keySize = 256;
+        keySize = 512;
       };
     }
   ];
-  boot.initrd.luks.devices."luks-5e7badd8-c615-499f-a505-97bc1bdf41d7".device =
-    "/dev/disk/by-uuid/5e7badd8-c615-499f-a505-97bc1bdf41d7";
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+  services.btrfs.autoScrub.enable = true;
 }
