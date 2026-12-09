@@ -106,6 +106,16 @@ in
         type = types.str;
         description = "OnCalendar expression for the timer.";
       };
+      timeoutStartSec = mkOption {
+        type = types.str;
+        default = "12h";
+        description = ''
+          systemd `TimeoutStartSec` for the service. The oneshot default is
+          infinity, and a unit stuck in "activating" silently swallows every
+          timer fire until it is killed. Generous enough that real runs
+          (minutes) are never cut off.
+        '';
+      };
       extraEnv = mkOption {
         type = types.attrsOf types.str;
         default = { };
@@ -265,7 +275,7 @@ in
             shift 2
             tmp=$(mktemp) || exit 1
             if ! "$@" 2>&1 | tee "$tmp"; then
-              NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish \
+              NTFY_TOPIC="$NTFY_TOPIC-backups" ${pkgs.coreutils}/bin/timeout 60 ntfy publish \
                 -t "Backup ''${title} Failed (${cfg.scheduler.profile})" \
                 "''${desc} failed:
 
@@ -342,13 +352,37 @@ in
           pkgs.jq
           pkgs.ntfy-sh
         ];
+        unitConfig = {
+          # cap in-window retries: 2 failures inside 6h hit the start limit
+          # (unit stays failed until the next timer fire), so a persistent
+          # failure can't ntfy-spam every RestartSec
+          StartLimitIntervalSec = "6h";
+          StartLimitBurst = 2;
+        };
         serviceConfig = {
           Type = "oneshot";
+          # bound the run: a hung script stays "activating" forever, and a
+          # oneshot unit in that state silently swallows every timer fire
+          TimeoutStartSec = cfg.scheduler.timeoutStartSec;
+          # oneshot + Restart=on-failure retries a crashed run in-window
+          # instead of waiting for the next timer fire (supported since
+          # systemd v244; the default 10s rate-limit window can't trip at
+          # this RestartSec). SIGTERM (a manual stop) restarts too, since
+          # oneshot counts no signal as a clean exit.
+          Restart = "on-failure";
+          RestartSec = "15min";
+          # refuse to overlap with a running backup: concurrent rustic
+          # processes race on the shared cache dir (corrupted packs). A
+          # start attempt while the lock is held fails fast and, via
+          # Restart above, retries later - no ntfy alert is sent for it.
           ExecStart =
-            if cfg.scheduler.check.enable || cfg.scheduler.prune.enable then
-              scheduledScript
-            else
-              "${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup";
+            "${pkgs.util-linux}/bin/flock -n /run/rustic-backup.lock "
+            + (
+              if cfg.scheduler.check.enable || cfg.scheduler.prune.enable then
+                scheduledScript
+              else
+                "${cfg.package}/bin/rustic -P ${cfg.scheduler.profile} backup"
+            );
         };
       };
       systemd.timers.rustic-backup = mkIf cfg.scheduler.enable {

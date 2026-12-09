@@ -104,6 +104,16 @@ NixOS configuration for personal machines.
   units; later boots replay the bind over an empty target on their own.
 - Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
 - `meow-pc` is an override hostname for flynn.
+- **A timer-triggered oneshot unit stuck in "activating" silently swallows every
+  timer fire.** While ExecStart is running, timer elapses enqueue start jobs that
+  no-op against the already-activating unit — the job never restarts. Bound
+  anything that can hang: `ntfy publish` under `timeout` (a stalled ntfy.sh
+  connection once wedged `rustic-backup.service` for 36h, silently skipping all
+  fires), plus `TimeoutStartSec` + `Restart = "on-failure"` on the service
+  (oneshot+Restart allowed since systemd v244; no signal counts as a clean exit
+  for oneshot, so even a manual TERM-kill restarts) — see `modules/rustic-backup.nix`.
+  Also: concurrent runs of the same tool race on shared state — guard the unit
+  with `flock` (a failed `flock -n` start just retries via Restart, no alert).
 
 ## Self-documentation
 
