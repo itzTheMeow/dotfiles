@@ -164,10 +164,31 @@ let
         else
           "other";
       oursPkgs = if branch == "unstable" then unstablePkgs else stablePkgs;
-      tipPkgs = if branch == "unstable" then tipUnstable else tipStable;
       liveVer = (builtins.head t.live).version;
-      ours = if branch == "other" then liveVer else verOf oursPkgs attr;
-      tip = if branch == "other" then null else verOf tipPkgs attr;
+      verStable = verOf tipStable attr;
+      verUnstable = verOf tipUnstable attr;
+      ours =
+        if branch != "other" then
+          verOf oursPkgs attr
+        else if liveVer != null then
+          liveVer
+        else
+          # overridden/wrapped instances without a version string fall back
+          # to the locked channel version
+          verOf stablePkgs attr;
+      tip =
+        if branch == "unstable" then
+          verUnstable
+        else if branch == "stable" then
+          verStable
+        else
+        # "other" instances (outPath differs from the channel package)
+        # still get a TIP when the attr resolves upstream - stable tip
+        # first, unstable fallback
+        if verStable != null then
+          verStable
+        else
+          verUnstable;
       # NEXT (only when nextSrc is passed): version in the next release /
       # release preview. Unstable pins show n/a while the next branch is not
       # cut - the fallback instance is the unstable tip, which their TIP

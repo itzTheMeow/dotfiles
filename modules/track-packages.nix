@@ -14,15 +14,23 @@ let
   # best-effort pname of a derivation (falls back to name-minus-version)
   drvName =
     pkg:
-    if pkg ? pname && lib.isString pkg.pname then
-      pkg.pname
-    else if pkg ? name && lib.isString pkg.name then
-      if pkg ? version && lib.isString pkg.version && lib.hasSuffix "-${pkg.version}" pkg.name then
-        lib.removeSuffix "-${pkg.version}" pkg.name
-      else
-        pkg.name
-    else
-      null;
+    let
+      name =
+        if pkg ? pname && lib.isString pkg.pname then
+          pkg.pname
+        else if pkg ? name && lib.isString pkg.name then
+          if pkg ? version && lib.isString pkg.version && lib.hasSuffix "-${pkg.version}" pkg.name then
+            lib.removeSuffix "-${pkg.version}" pkg.name
+          else
+            pkg.name
+        else
+          null;
+      # drop a trailing `-wrapped-<version>` segment (wrapPackage-style
+      # derivations like `zed-editor-wrapped-1.30.2`) so the wrapped
+      # instance tracks the same attr as the base package
+      m = if name == null then null else builtins.match "(.+)-wrapped-[0-9].*" name;
+    in
+    if m == null then name else builtins.elemAt m 0;
 
   # best-effort string version
   drvVersion =
@@ -117,9 +125,10 @@ let
     in
     if r.success then lib.concatLists r.value else [ ];
 
-  # every directly-referenced derivation, from all four sources
+  # every directly-referenced derivation, from all sources
   collected = lib.flatten [
     config.environment.systemPackages
+    config.fonts.packages
     (enabledPackages config.services options.services)
     (enabledPackages config.programs options.programs)
     hmUserPackages
