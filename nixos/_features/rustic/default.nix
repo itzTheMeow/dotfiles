@@ -66,7 +66,7 @@ let
           shift 2
           tmp=$(mktemp) || exit 1
           if ! "$@" 2>&1 | tee "$tmp"; then
-            ntfy publish \
+            timeout 60 ntfy publish \
               -t "Trip Failed: ''${title}" \
               "''${desc} failed:
 
@@ -91,7 +91,7 @@ let
         else
           took="$((SECONDS / 60))m$((SECONDS % 60))s"
         fi
-        ntfy publish \
+        timeout 60 ntfy publish \
           -t "Trip Complete (backblaze → glacier)" \
           "all steps green
     snapshot ''${snapid:-unknown}

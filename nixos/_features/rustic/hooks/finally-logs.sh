@@ -57,4 +57,4 @@ processed $(format_int "$TOTAL_FILES_PROCESSED") files, $(format_bytes "$TOTAL_B
 snapshot $SNAPSHOT_ID saved"
 
 # send notification
-NTFY_TOPIC="$NTFY_TOPIC-backups" ntfy publish -t "Backup Complete ($1)" "$MESSAGE"
+NTFY_TOPIC="$NTFY_TOPIC-backups" timeout 60 ntfy publish -t "Backup Complete ($1)" "$MESSAGE"
