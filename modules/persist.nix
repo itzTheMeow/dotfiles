@@ -370,7 +370,8 @@ in
 
       script = ''
         mkdir /btrfs_tmp
-        mount ${cfg.settings.device} /btrfs_tmp
+        # subvolid=5 so this works on the fs root even if a default subvol is set
+        mount -o subvolid=5 ${cfg.settings.device} /btrfs_tmp
         mkdir -p /btrfs_tmp/old_roots
 
         if [[ -e /btrfs_tmp/root ]]; then
