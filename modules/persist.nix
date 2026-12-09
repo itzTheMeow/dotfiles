@@ -474,11 +474,11 @@ in
     # make sure bind mounted directories exist on the persistent dir, and seed
     # empty kconfig seed files so their out-of-store symlinks are never dangling
     systemd.tmpfiles.rules =
-      map (file: "f ${cfg.ed.home.path}/home/${host.username}/${file} 0644 ${host.username} users - -") (
+      map (file: "f+ ${cfg.ed.home.path}/home/${host.username}/${file} 0644 ${host.username} users - -") (
         lib.unique cfg.kconfigFiles
       )
       ++ lib.optionals usingSyncthing (
-        map (name: "d ${config.persist.ed.sync.path}/${name} 0755 ${host.username} users -") (
+        map (name: "d+ ${config.persist.ed.sync.path}/${name} 0755 ${host.username} users -") (
           builtins.attrNames cfg.sync
         )
       );
