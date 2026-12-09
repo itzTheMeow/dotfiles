@@ -112,6 +112,7 @@ let
 
     # resolve every op:// ref in the runner env files once, up front
     envfile=$(mktemp "/run/user/$(id -u)/rustic-trip-env.XXXXXX") || exit 1
+    # no-masking so the secrets can be put in the env file
     if ! op run --no-masking \
       --env-file="${backblazeENV}" \
       --env-file="${glacierENV}" \
