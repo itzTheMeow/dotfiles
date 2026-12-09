@@ -82,6 +82,12 @@
     };
   };
 
+  # re-map the remote's OK button (KEY_SELECT) to enter at the kernel level
+  services.udev.extraHwdb = ''
+    evdev:input:b0003v1915p1001*
+      KEYBOARD_KEY_161=enter
+  '';
+
   services.tailscale = {
     # enable usage of exit nodes
     useRoutingFeatures = "client";
