@@ -444,12 +444,25 @@ in
         mkdir /btrfs_tmp
         mount -o subvolid=5 ${cfg.settings.device} /btrfs_tmp
 
+        ensure_subvolume() {
+          local path="$1"
+          if [ -e "$path" ] && ! btrfs subvolume show "$path" >/dev/null 2>&1; then
+            # a plain directory/file at the subvolume path would otherwise
+            # make the existence check pass and break sysroot.mount; preserve
+            # its contents out of the way rather than silently deleting them
+            local backup="$path.not-subvol.$(date +%s)"
+            echo "not a btrfs subvolume, moving aside: $path -> $backup" >&2
+            mv "$path" "$backup"
+          fi
+          if [ ! -e "$path" ]; then
+            echo "creating missing btrfs subvolume: $path"
+            btrfs subvolume create "$path"
+          fi
+        }
+
         ${lib.concatMapStringsSep "\n"
           (name: ''
-            if [ ! -e /btrfs_tmp/${name} ]; then
-              echo "creating missing btrfs subvolume: ${name}"
-              btrfs subvolume create /btrfs_tmp/${name}
-            fi
+            ensure_subvolume /btrfs_tmp/${name}
           '')
           (
             lib.unique (
