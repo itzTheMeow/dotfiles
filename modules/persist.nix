@@ -386,24 +386,37 @@ in
         mkdir -p /btrfs_tmp/old_roots
 
         if [[ -e /btrfs_tmp/root ]]; then
-          # clear /tmp before saving to avoid preserving it in old roots
-          rm -rf /btrfs_tmp/root/tmp
-          # drop regenerable paths before snapshotting
-          ${lib.concatMapStringsSep "\n" (
-            p: "rm -rf -- \"/btrfs_tmp/root/${lib.removePrefix "/" p}\""
-          ) cfg.settings.wipeOnBoot.clearPaths}
+          if btrfs subvolume show /btrfs_tmp/root >/dev/null 2>&1; then
+            # clear /tmp before saving to avoid preserving it in old roots
+            rm -rf /btrfs_tmp/root/tmp
+            # drop regenerable paths before snapshotting
+            ${lib.concatMapStringsSep "\n" (
+              p: "rm -rf -- \"/btrfs_tmp/root/${lib.removePrefix "/" p}\""
+            ) cfg.settings.wipeOnBoot.clearPaths}
 
-          timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/root)" "+%Y-%m-%d_%H-%M-%S")
-          mv /btrfs_tmp/root "/btrfs_tmp/old_roots/$timestamp"
+            timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/root)" "+%Y-%m-%d_%H-%M-%S")
+            mv /btrfs_tmp/root "/btrfs_tmp/old_roots/$timestamp"
+          else
+            # never put a plain directory into old_roots: the prune loop
+            # below can only delete subvolumes with btrfs(8)
+            echo "not a btrfs subvolume, removing instead of preserving: /btrfs_tmp/root" >&2
+            rm -rf /btrfs_tmp/root
+          fi
         fi
 
-        # delete oldest roots beyond keepCount
+        # delete oldest roots beyond keepCount; tolerate plain directories
+        # left behind by older/broken wipe runs
         count=$(ls -1d /btrfs_tmp/old_roots/*/ 2>/dev/null | wc -l)
         if (( count > ${toString cfg.settings.wipeOnBoot.keepCount} )); then
           for i in $(ls -1d -t /btrfs_tmp/old_roots/*/ | tail -n +${
             toString (cfg.settings.wipeOnBoot.keepCount + 1)
           }); do
-            btrfs subvolume delete -R "$i"
+            if btrfs subvolume show "$i" >/dev/null 2>&1; then
+              btrfs subvolume delete -R "$i"
+            else
+              echo "removing non-subvolume old root: $i" >&2
+              rm -rf "$i"
+            fi
           done
         fi
 
