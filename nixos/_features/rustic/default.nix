@@ -434,4 +434,7 @@ in
   };
 
   environment.systemPackages = [ tripWrapper ];
+
+  # create pcloud backup mount
+  systemd.tmpfiles.rules = [ "d+ /mnt/pcloud 0755 ${host.username} users - -" ];
 }
