@@ -55,6 +55,7 @@
   persist.kconfigFiles = [
     ".config/plasma-org.kde.plasma.desktop-appletsrc"
     ".config/kglobalshortcutsrc" # remembers "global shortcuts requested" grants
+    ".config/kactivitymanagerd-statsrc" # kickoff favorites ordering
   ];
 
   /*
