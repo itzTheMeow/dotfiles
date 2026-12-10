@@ -36,6 +36,13 @@
 
   persist.settings.wipeOnBoot.enable = true;
 
+  # allow emergency recovery without enabling normal root login
+  boot.initrd.systemd.emergencyAccess = true;
+  systemd.services = {
+    emergency.environment.SYSTEMD_SULOGIN_FORCE = "1";
+    rescue.environment.SYSTEMD_SULOGIN_FORCE = "1";
+  };
+
   persist.ed = {
     home = {
       userDirectories = [
