@@ -185,7 +185,10 @@ NixOS configuration for personal machines.
     home-manager out-of-store symlink (`hm.config.lib.file.mkOutOfStoreSymlink`,
     dangling-safe on fresh hosts) into the `home` storage entry, the `persist.orphanIgnore`
     entry, and a tmpfiles `f` seed rule), and make anything that deletes the file symlink-aware
-    (`rm -f "$(readlink -f ...)"`) — see `nixos/_types/kde/default.nix` (appletsrc).
+    (`rm -f "$(readlink -f ...)"`) — see `nixos/_types/kde/default.nix` (appletsrc). The
+    tmpfiles seed rule for kconfigFiles must use `f`, never `f+` — `f+` with no content
+    truncates the persisted target on every boot (bit us: kglobalshortcutsrc grants wiped
+    each boot, so apps like 1Password re-prompted for global shortcuts after every reboot).
     Chain facts (verified against kconfig 6.26): the HM fake-drv indirection makes the link
     multi-hop (`~/.config/x` → `home-manager-files/x` → fake-drv → target) — kconfig resolves the
     full chain and writes through it fine **as long as the final target exists**; through a
