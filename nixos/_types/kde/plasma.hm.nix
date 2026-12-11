@@ -33,6 +33,8 @@ in
   programs.plasma = {
     enable = true;
     overrideConfig = true;
+    # keep manually approved shortcuts
+    resetFilesExclude = [ "kglobalshortcutsrc" ];
 
     workspace = {
       # use global theme packages

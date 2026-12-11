@@ -195,6 +195,14 @@ NixOS configuration for personal machines.
     _dangling_ chain it exits "successfully" and silently drops every write, so anything that
     deletes the target must recreate it (`touch`), and a boot-time tmpfiles `f` rule seeds it —
     see the panels `preCMD` in plasma-manager and the tmpfiles rule in `_types/kde/default.nix`.
+    - plasma-manager applies `programs.plasma.shortcuts` via its `plasma-config` HM activation,
+      which writes **through** the kconfigFiles out-of-store symlink into the persisted file
+      (not a generated home.file), so persist + shortcuts coexist. But with `overrideConfig`
+      the reset pass prunes every entry not declared in `shortcuts` — for kglobalshortcutsrc
+      that means the 1Password grant groups and kwin's own default entries vanish on each
+      rebuild (bit us: a truncated-then-kwin-rewritten file reset the Alt+\` binding to the
+      default "Walk Through Windows of Current Application"). Excluding it via
+      `resetFilesExclude` (set in `_types/kde/plasma.hm.nix`) keeps the reset off that file.
     - Hand-writing kconfig files for a reconcile-style writer: kconfig saves group entries
       alphabetically with a blank line between groups, so emit that shape to stay byte-stable
       across UI re-saves (see the bigscreen-favs writer in `modules/bigscreen-favorites.hm.nix`).
