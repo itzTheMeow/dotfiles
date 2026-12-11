@@ -70,14 +70,17 @@
       ++ (map (f: f.package) (builtins.attrValues xelib.globals.fonts));
   };
 
-  # wireless tv remote remaps, applied at the kernel level via hwdb:
-  # - OK (KEY_SELECT) -> enter: keycodes >= 256 get no keysym mapping in
-  #   wayland, so the shell never sees a selection key otherwise
+  # wireless tv remote remaps, applied at the kernel level via hwdb
+  # (scancodes are the full HID usages incl. the consumer page 0x0C, as
+  # reported by the keys' MSC_SCAN events - HID keycode remaps match on
+  # usage|page, so the bare usage numbers fail EVIOCSKEYCODE with EINVAL):
+  # - OK -> enter: the raw key (KEY_SELECT) has no keysym mapping in wayland,
+  #   so apps like the flutter-based plezy never see a selection key
   # - voice command -> Super (KEY_LEFTMETA): returns to the bigscreen shell
   services.udev.extraHwdb = ''
     evdev:input:b0003v1915p1001*
-      KEYBOARD_KEY_161=enter
-      KEYBOARD_KEY_246=leftmeta
+      KEYBOARD_KEY_c0041=enter
+      KEYBOARD_KEY_c00cf=leftmeta
   '';
 
   services.tailscale = {
