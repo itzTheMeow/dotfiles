@@ -4,6 +4,7 @@
   "plex"
   "plezy"
   "rclone"
+  "rustdesk"
   "vacuumtube"
   "waydroid"
 ]
