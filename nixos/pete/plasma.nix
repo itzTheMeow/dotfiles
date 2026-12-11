@@ -1,12 +1,27 @@
 {
   home-manager.importUser = [
-    (_: {
+    (hm: {
       programs.plasma = {
         bigscreenFavorites = [
           "chromium-browser.desktop"
           "org.kde.dolphin.desktop"
-          "org.kde.kdenlive.desktop"
           "kitty.desktop"
+        ];
+
+        # apps to keep visible on the homescreen
+        bigscreenVisibleApps = [
+          "chromium-browser"
+          "org.kde.dolphin"
+          "kitty"
+          "steam"
+          "vlc"
+          "plexamp"
+          "plex-htpc"
+          "VacuumTube"
+          "plezy"
+          "org.pegasus_frontend.Pegasus"
+          "org.prismlauncher.PrismLauncher"
+          "systemsettings"
         ];
 
         configFile.plasmabigscreenrc.General = {
@@ -19,5 +34,8 @@
     })
   ];
 
-  persist.kconfigFiles = [ ".config/bigscreen-favs" ];
+  persist.kconfigFiles = [
+    ".config/bigscreen-favs"
+    ".config/applications-blacklistrc"
+  ];
 }
