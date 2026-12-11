@@ -1,0 +1,83 @@
+diff --git a/containments/homescreen/package/contents/ui/launcher/LauncherHome.qml b/containments/homescreen/package/contents/ui/launcher/LauncherHome.qml
+index a4dfc54..1e02bed 100644
+--- a/containments/homescreen/package/contents/ui/launcher/LauncherHome.qml
++++ b/containments/homescreen/package/contents/ui/launcher/LauncherHome.qml
+@@ -183,7 +183,7 @@ FocusScope {
+         DelegateListView {
+             id: recentView
+             property var currentViewUpwards: visible ? recentView : favAppsView.currentViewUpwards
+-            property var currentViewDownwards: visible ? recentView : appsView.currentViewDownwards
++            property var currentViewDownwards: visible ? recentView : mediaView.currentViewDownwards
+             readonly property int favoriteIdRole: Qt.UserRole + 3
+ 
+             function sourceIndex(row) {
+@@ -226,12 +226,44 @@ FocusScope {
+             }
+ 
+             navigationUp: favAppsView.currentViewUpwards
++            navigationDown: mediaView.currentViewDownwards
++        }
++
++        DelegateListView {
++            id: mediaView
++            property var currentViewUpwards: visible ? mediaView : recentView.currentViewUpwards
++            property var currentViewDownwards: visible ? mediaView : appsView.currentViewDownwards
++
++            title: i18n("Media")
++            opacity: root.sectionOpacity(mediaView)
++            Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
++            visible: count > 0
++            enabled: count > 0
++            model: KItemModels.KSortFilterProxyModel {
++                sourceModel: Plasmoid.applicationListModel
++                filterRoleName: "ApplicationCategoriesRole"
++                filterRowCallback: function (source_row, source_parent) {
++                    return sourceModel.data(sourceModel.index(source_row, 0, source_parent), ApplicationListModel.ApplicationCategoriesRole).indexOf("AudioVideo") !== -1;
++                }
++            }
++
++            currentIndex: 0
++            focus: visible && (recentView.currentViewUpwards === root.navigationUp)
++            onActiveFocusChanged: if (activeFocus)
++                launcherHomeColumn.currentSection = mediaView
++            delegate: Delegates.AppDelegate {
++                property var modelData: typeof model !== "undefined" ? model : null
++                running: root.isRunning(applicationStorageId)
++                onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
++            }
++
++            navigationUp: recentView.currentViewUpwards
+             navigationDown: appsView.currentViewDownwards
+         }
+ 
+         DelegateListView {
+             id: appsView
+-            property var currentViewUpwards: visible ? appsView : recentView.currentViewUpwards
++            property var currentViewUpwards: visible ? appsView : mediaView.currentViewUpwards
+             property var currentViewDownwards: visible ? appsView : gamesView.currentViewDownwards
+ 
+             title: i18n("Applications")
+@@ -244,12 +276,12 @@ FocusScope {
+                 filterRoleName: "ApplicationCategoriesRole"
+                 filterRowCallback: function (source_row, source_parent) {
+                     var cats = sourceModel.data(sourceModel.index(source_row, 0, source_parent), ApplicationListModel.ApplicationCategoriesRole);
+-                    return cats.indexOf("Game") === -1;
++                    return cats.indexOf("Game") === -1 && cats.indexOf("AudioVideo") === -1;
+                 }
+             }
+ 
+             currentIndex: 0
+-            focus: visible && (recentView.currentViewUpwards === root.navigationUp)
++            focus: visible && (mediaView.currentViewUpwards === root.navigationUp)
+             onActiveFocusChanged: if (activeFocus)
+                 launcherHomeColumn.currentSection = appsView
+             delegate: Delegates.AppDelegate {
+@@ -258,7 +290,7 @@ FocusScope {
+                 onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
+             }
+ 
+-            navigationUp: recentView.currentViewUpwards
++            navigationUp: mediaView.currentViewUpwards
+             navigationDown: gamesView.currentViewDownwards
+         }
+ 
