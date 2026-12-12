@@ -77,6 +77,13 @@ let
       ) keys
     )
   ) sshHostKeys;
+
+  # user-level known_hosts
+  knownHostsText = lib.concatStrings (
+    lib.concatMap (
+      { hostNames, keys }: map (key: "${lib.concatStringsSep "," hostNames} ${key}\n") keys
+    ) (lib.attrValues sshHostKeys)
+  );
 in
 {
   config = lib.mkMerge [
@@ -125,6 +132,9 @@ in
               }
             )
           );
+
+          # common/ssh makes this hijackEditable
+          home.file.".ssh/known_hosts".text = knownHostsText;
         })
       ];
     }

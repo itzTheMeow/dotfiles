@@ -93,6 +93,13 @@ let
       }
     ) m.hostKeys;
 
+  # user-level known_hosts copy, needed for FHS-wrapped apps
+  knownHostsText = lib.concatStrings (
+    lib.concatMap (m: map (key: "${lib.concatStringsSep "," m.hostNames} ${key}\n") m.hostKeys) (
+      lib.filter (m: m.hostKeys != [ ]) machines
+    )
+  );
+
   mkHostSSHItem =
     id: opts:
     let
@@ -173,6 +180,10 @@ lib.mkMerge [
 
           # keep the config user-owned, ssh refuses to read it otherwise
           home.hijackEditable.".ssh/config".mode = "600";
+
+          # same for user hosts
+          home.file.".ssh/known_hosts".text = knownHostsText;
+          home.hijackEditable.".ssh/known_hosts".mode = "600";
         }
       )
     ];
