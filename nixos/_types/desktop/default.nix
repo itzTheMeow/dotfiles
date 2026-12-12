@@ -129,6 +129,7 @@
       # GTK theme configuration
       gtk = {
         enable = true;
+        gtk2.enable = false; # drop gtk2
         iconTheme = xelib.globals.icons;
         cursorTheme = xelib.globals.cursors;
         font = {
