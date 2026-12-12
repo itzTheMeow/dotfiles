@@ -33,7 +33,6 @@
         "Videos"
       ];
       userFiles = [
-        ".ssh/known_hosts"
         ".wakatime.cfg"
         ".config/Fougue Ltd/Mayo.conf"
         ".config/qalculate/qalculate-qt.cfg"

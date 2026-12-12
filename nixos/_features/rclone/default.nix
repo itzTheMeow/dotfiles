@@ -20,7 +20,7 @@ in
               host = xelib.hosts.ipadpro.ip;
               user = "root";
               key_use_agent = true;
-              known_hosts_file = "~/.ssh/known_hosts";
+              known_hosts_file = "/etc/ssh/ssh_known_hosts";
               shell_type = "unix";
               md5sum_command = "md5sum";
               sha1sum_command = "sha1sum";
