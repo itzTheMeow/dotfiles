@@ -46,7 +46,6 @@ in
       #TODO:(idk) lookAndFeel = "org.kde.breezedark.desktop";
 
       # enable catppuccin themes
-      theme = "Catppuccin-${catFlavor}-${catAccent}";
       colorScheme = "Catppuccin${catFlavor}${catAccent}";
       # enable the "classic" min/max/close buttons from the theme
       windowDecorations = {
