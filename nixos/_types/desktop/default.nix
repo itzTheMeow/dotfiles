@@ -122,7 +122,7 @@
   };
 
   home-manager.importUser = [
-    (_: {
+    (hm: {
       # manage autostart
       xdg.autostart.enable = true;
 
@@ -134,6 +134,12 @@
         font = {
           inherit (xelib.globals.fonts.system) name size;
         };
+      };
+
+      # let kde-gtk-config's gtkconfig kded module own these files at runtime so they can write settings
+      home.hijackEditable = {
+        "${hm.config.xdg.configHome}/gtk-3.0/settings.ini" = { };
+        "${hm.config.xdg.configHome}/gtk-4.0/settings.ini" = { };
       };
     })
   ];
