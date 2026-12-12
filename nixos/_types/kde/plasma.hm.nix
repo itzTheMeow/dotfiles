@@ -43,15 +43,8 @@ in
         inherit (xelib.globals.cursors) size;
       };
       iconTheme = xelib.globals.icons.name;
-
       # enable catppuccin themes
       lookAndFeel = "Catppuccin-${catFlavor}-${catAccent}";
-      colorScheme = "Catppuccin${catFlavor}${catAccent}";
-      # enable the "classic" min/max/close buttons from the theme
-      windowDecorations = {
-        library = "org.kde.kwin.aurorae";
-        theme = "__aurorae__svg__Catppuccin${catFlavor}-Classic";
-      };
     };
 
     # use the global system font
