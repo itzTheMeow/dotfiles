@@ -222,9 +222,12 @@ in
     serviceConfig.ExecCondition = pkgs.writeShellScript "bootvine-boot-guard" ''
       # same signal bootvine itself uses: FinishTimestampMonotonic is 0
       # while the boot transaction is still open, non-zero afterwards.
-      # no awk/sed - the unit's PATH has no text tools; bare bash parsing
+      # no awk/sed - the unit's PATH has no text tools; bare bash parsing.
+      # DBUS_SYSTEM_BUS_ADDRESS is set to "null" on the unit (bootvine has
+      # no bus use), so point busctl at the real system bus explicitly
       prop=$(
-        "${config.systemd.package}/bin/busctl" get-property \
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket \
+          "${config.systemd.package}/bin/busctl" get-property \
           org.freedesktop.systemd1 /org/freedesktop/systemd1 \
           org.freedesktop.systemd1.Manager FinishTimestampMonotonic \
           2>/dev/null
