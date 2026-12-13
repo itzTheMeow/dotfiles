@@ -71,7 +71,7 @@ lib.mkMerge (
           settings = {
             runner.labels = runner.labels;
             # needed for nix sandboxing
-            container.options = "--privileged";
+            container.privileged = true;
             server.connections.default = {
               url = xelib.apps.forgejo.url;
               uuid = runner.id;
