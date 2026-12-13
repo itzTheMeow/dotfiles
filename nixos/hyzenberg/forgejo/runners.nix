@@ -37,6 +37,7 @@ let
           always-allow-substitutes = true
           build-users-group =
           sandbox = true
+          sandbox-fallback = false
         '')
         # symlink to the path non-nix tools expect instead of
         # the nixos-style cacert path; without it some commands in
@@ -70,7 +71,7 @@ lib.mkMerge (
           settings = {
             runner.labels = runner.labels;
             # allow nix sandboxing
-            container.options = "--cap-add=SYS_ADMIN --security-opt seccomp=unconfined";
+            container.options = "--cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt systempaths=unconfined";
             server.connections.default = {
               url = xelib.apps.forgejo.url;
               uuid = runner.id;
