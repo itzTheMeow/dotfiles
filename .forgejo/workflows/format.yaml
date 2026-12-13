@@ -4,8 +4,8 @@ on: [push]
 jobs:
   format:
     runs-on: nix
-    permissions:
-      contents: write
+    #permissions:
+    #  contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
