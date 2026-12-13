@@ -95,6 +95,19 @@ in
         '';
       }
       {
+        # Debian's generic cloud image ships unattended-upgrades active; its
+        # periodic apt runs (apt-daily/apt-daily-upgrade timers) are pure
+        # churn on a throwaway box - and through qcow2-on-btrfs on a
+        # memory-tight host they are a disk slam. The 99- prefix outranks
+        # Debian's 20auto-upgrades, and a fresh file avoids fighting
+        # cloud-init (write_files backs up files it overwrites).
+        path = "/etc/apt/apt.conf.d/99-throwaway-no-auto";
+        content = ''
+          APT::Periodic::Update-Package-Lists "0";
+          APT::Periodic::Unattended-Upgrade "0";
+        '';
+      }
+      {
         path = "/etc/ssh/sshd_config.d/40-hardening.conf";
         content = ''
           PasswordAuthentication no
@@ -196,6 +209,15 @@ in
     ];
 
     runcmd = [
+      # kill Debian's automatic apt machinery: unattended-upgrades itself and
+      # its apt-daily timers (see the 99-throwaway-no-auto note above), plus
+      # other stock timers that only churn this throwaway image (man-db
+      # index rebuilds, dpkg db backups, ext4 checks that can never apply,
+      # fstrim through the qcow2 overlay). All guarded: base-image changes
+      # may add or drop these units.
+      "apt-get purge -y unattended-upgrades || true"
+      "systemctl mask apt-daily.timer apt-daily-upgrade.timer || true"
+      "systemctl disable --now man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer 2>/dev/null || true"
       "systemctl daemon-reload"
       "systemctl enable ${mountUnit}.mount"
       "systemctl start ${mountUnit}.mount || true"
