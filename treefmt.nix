@@ -25,6 +25,10 @@
             pattern = "features.nix";
             lists.sort = true;
           }
+          {
+            pattern = "xelib/globals.nix";
+            attrs.sort = true;
+          }
         ];
         overrides = [
           {
