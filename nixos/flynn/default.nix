@@ -35,7 +35,10 @@
   virtualisation.docker.enable = true;
 
   # throwaway Debian VM for AI coding-agent tests
-  services.ai-test-vm.enable = true;
+  services.ai-test-vm = {
+    enable = true;
+    memorySize = 6144;
+  };
 
   environment.systemPackages = with pkgs; [
     (teams-for-linux.overrideAttrs (old: {
