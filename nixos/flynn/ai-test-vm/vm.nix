@@ -84,6 +84,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.findutils
+      pkgs.e2fsprogs # chattr
       pkgs.gnutar
       pkgs.openssh
       pkgs.qemu_kvm # qemu-system-x86_64 + qemu-img
@@ -280,6 +281,16 @@ let
         [ -e /dev/kvm ] || die "/dev/kvm is missing: this launcher needs KVM acceleration"
         [ -r /dev/kvm ] && [ -w /dev/kvm ] || die "/dev/kvm is not usable by $(id -un)"
         mkdir -p "$state"
+        # the host fs compresses every writeback (compress-force=zstd:5); for
+        # the file-backed guest RAM and the qcow2 overlays that is pure waste
+        # (the pages churn constantly, each rewrite re-compresses them).
+        # nodatacow on the state dir covers every file created inside it
+        # (guest-mem, session and base images are all created fresh); it
+        # cannot be set on files with existing data, but those are all
+        # throwaway anyway. Cost: no checksums on these files - accepted,
+        # an interrupted provision discards the base, a session discards
+        # itself
+        chattr +C "$state" 2>/dev/null || true
         if vm_running; then
           die "a VM is already running (pid $(cat "$pidfile")) - use: ai-test-vm shell (or: ai-test-vm stop if it is stuck)"
         fi
