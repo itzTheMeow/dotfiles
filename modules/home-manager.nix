@@ -37,31 +37,31 @@ in
       description = "home-manager extension modules to import for both the host user and root.";
     };
   };
-
-  # map shortcuts to actual import username pairs
-  config.home-manager.imports = lib.mkMerge [
-    (lib.mkIf (cfg.importUser != [ ]) {
-      ${host.username} = cfg.importUser;
-    })
-    (lib.mkIf (cfg.importAll != [ ]) {
-      root = cfg.importAll;
-      ${host.username} = cfg.importAll;
-    })
-  ];
-
-  # map the usernames to module imports and expose `hm` as the hm inputs
-  config.home-manager.users = lib.mapAttrs (
-    _: entries: hm:
-    lib.mkMerge (
-      map (
-        entry:
-        # call the module function
-        if lib.isFunction entry then
-          entry hm
-        # otherwise import it with the hm parameter added
-        else
-          import entry (inputs // { inherit hm; })
-      ) entries
-    )
-  ) cfg.imports;
+  config.home-manager = {
+    # map shortcuts to actual import username pairs
+    imports = lib.mkMerge [
+      (lib.mkIf (cfg.importUser != [ ]) {
+        ${host.username} = cfg.importUser;
+      })
+      (lib.mkIf (cfg.importAll != [ ]) {
+        root = cfg.importAll;
+        ${host.username} = cfg.importAll;
+      })
+    ];
+    # map the usernames to module imports and expose `hm` as the hm inputs
+    users = lib.mapAttrs (
+      _: entries: hm:
+      lib.mkMerge (
+        map (
+          entry:
+          # call the module function
+          if lib.isFunction entry then
+            entry hm
+          # otherwise import it with the hm parameter added
+          else
+            import entry (inputs // { inherit hm; })
+        ) entries
+      )
+    ) cfg.imports;
+  };
 }

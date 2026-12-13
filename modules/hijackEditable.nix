@@ -34,21 +34,20 @@
         };
 
         config = lib.mkIf (cfg != { }) {
-          # mkForce because files declared through xdg.configFile come with
-          # their own target default, which would otherwise conflict with ours
-          home.file = lib.mapAttrs' (
-            path: _: lib.nameValuePair path { target = lib.mkForce "${path}.hm"; }
-          ) cfg;
-
-          home.activation = lib.mapAttrs' (
-            path: opts:
-            lib.nameValuePair (entryName path) (
-              lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-                $DRY_RUN_CMD rm -f "${toPath path}"
-                $DRY_RUN_CMD install -m ${opts.mode} "${toPath path}.hm" "${toPath path}"
-              ''
-            )
-          ) cfg;
+          home = {
+            # mkForce because files declared through xdg.configFile come with
+            # their own target default, which would otherwise conflict with ours
+            file = lib.mapAttrs' (path: _: lib.nameValuePair path { target = lib.mkForce "${path}.hm"; }) cfg;
+            activation = lib.mapAttrs' (
+              path: opts:
+              lib.nameValuePair (entryName path) (
+                lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+                  $DRY_RUN_CMD rm -f "${toPath path}"
+                  $DRY_RUN_CMD install -m ${opts.mode} "${toPath path}.hm" "${toPath path}"
+                ''
+              )
+            ) cfg;
+          };
         };
       }
     )
