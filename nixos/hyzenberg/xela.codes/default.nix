@@ -22,7 +22,7 @@ in
     with xelib.dns;
     {
       useOrigin = true;
-      inherit SOA NS TTL;
+      inherit NS SOA TTL;
       subdomains = {
         www = pointHost hostname;
         github.CNAME = [ (cname (fqdn "itzthemeow.github.io")) ];

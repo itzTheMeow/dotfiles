@@ -87,7 +87,7 @@ in
       username = "walt";
       ip = "100.64.0.3";
       net = {
-        inherit (netcup) nameservers interface;
+        inherit (netcup) interface nameservers;
         gateway = "152.53.168.1";
         gateway6 = "fe80::1";
       };
@@ -105,7 +105,7 @@ in
       username = "mike";
       ip = "100.64.0.10";
       net = {
-        inherit (netcup) nameservers interface;
+        inherit (netcup) interface nameservers;
         gateway = "152.53.52.1";
         gateway6 = "fe80::1";
       };

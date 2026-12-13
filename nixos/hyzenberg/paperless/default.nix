@@ -21,7 +21,7 @@ in
     enable = true;
     package = pkgs.paperless-ngx;
     address = app.ip;
-    inherit (app) port domain;
+    inherit (app) domain port;
 
     database.createLocally = true;
     configureTika = true;

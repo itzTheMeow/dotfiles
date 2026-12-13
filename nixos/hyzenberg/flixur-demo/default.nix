@@ -16,7 +16,7 @@ in
     with dns.lib.combinators;
     with xelib.dns;
     {
-      inherit SOA NS TTL;
+      inherit NS SOA TTL;
 
       subdomains = {
         www.CNAME = [ (cname (fqdn "flixurapp.github.io")) ];

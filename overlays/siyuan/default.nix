@@ -76,7 +76,7 @@ let
 in
 {
   siyuan = base.overrideAttrs (old: {
-    inherit version src;
+    inherit src version;
 
     kernel = kernel;
 

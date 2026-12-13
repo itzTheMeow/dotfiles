@@ -8,6 +8,7 @@
     settings = {
       attrs.sort = false;
       args.sort = true;
+      inherits.sort = true; # sort names inside inherit blocks
     };
   };
   programs.gofmt.enable = true;

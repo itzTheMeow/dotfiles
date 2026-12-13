@@ -6,7 +6,7 @@
 }:
 let
   # all for catppuccin theme
-  inherit (hm.config.catppuccin.zed) flavor accent italics;
+  inherit (hm.config.catppuccin.zed) accent flavor italics;
   catppuccinThemeJSON = builtins.fromJSON (
     builtins.readFile "${hm.config.catppuccin.sources.zed}/catppuccin-${
       lib.optionalString (!italics) "no-italics-"

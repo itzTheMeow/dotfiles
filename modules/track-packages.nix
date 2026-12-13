@@ -153,7 +153,7 @@ let
     if r.success && r.value.name != null && r.value.out != null then
       [
         {
-          inherit (r.value) name version out;
+          inherit (r.value) name out version;
           attr = resolveAttr r.value.name;
         }
       ]
@@ -219,8 +219,8 @@ let
     let
       strip = e: {
         inherit (e)
-          name
           attr
+          name
           source
           version
           ;

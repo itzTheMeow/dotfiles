@@ -56,8 +56,8 @@ let
         n = normalizeField fields.${fieldName};
       in
       {
-        inherit group fieldName;
-        inherit (n) value extra;
+        inherit fieldName group;
+        inherit (n) extra value;
       }
     ) (builtins.attrNames fields)
   ) groupNames;

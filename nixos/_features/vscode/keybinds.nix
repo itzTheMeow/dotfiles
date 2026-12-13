@@ -7,7 +7,7 @@ let
   };
   # direct binding; prefix command with "-" to unbind
   plain = when: key: command: {
-    inherit key command when;
+    inherit command key when;
   };
 
   edit = "editorTextFocus && !editorReadonly";

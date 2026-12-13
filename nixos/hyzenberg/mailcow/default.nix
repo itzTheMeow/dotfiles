@@ -14,7 +14,7 @@ let
   dataDir = "/opt/mailcow-dockerized";
 
   mkMailSRV = service: port: {
-    inherit service port;
+    inherit port service;
     proto = "tcp";
     target = xelib.dns.fqdn xelib.mail.domain;
   };

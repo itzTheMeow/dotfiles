@@ -16,7 +16,7 @@ lib.mkMerge [
       lib.mkMerge [
         {
           useOrigin = true;
-          inherit SOA NS TTL;
+          inherit NS SOA TTL;
           subdomains.www = pointHost hostname;
         }
         (pointHost hostname)

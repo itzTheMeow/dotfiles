@@ -23,7 +23,7 @@ rec {
 
   # satellite repo data - hosts get ssh entries, apps get converted to
   # headscale magicdns records by ehrman
-  inherit externalHosts externalApps externalRecords;
+  inherit externalApps externalHosts externalRecords;
 
   # location of the dotfiles repo
   locationDir = ".dotfiles";

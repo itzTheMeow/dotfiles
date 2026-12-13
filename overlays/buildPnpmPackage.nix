@@ -9,8 +9,8 @@ final: prev: {
       {
         inherit (pkg)
           pname
-          version
           src
+          version
           ;
 
         nativeBuildInputs =
@@ -24,7 +24,7 @@ final: prev: {
           ++ (pkg.nativeBuildInputs or [ ]);
 
         pnpmDeps = final.fetchPnpmDeps {
-          inherit (pkg) pname version src;
+          inherit (pkg) pname src version;
           pnpm = chosenPNPM;
           # https://nixos.org/manual/nixpkgs/stable/#javascript-pnpm-fetcherVersion
           fetcherVersion = pkg.pnpmDepsFetcherVersion or 4;

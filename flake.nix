@@ -108,7 +108,7 @@ rec {
     }
     # actual dotfiles config
     // (import ./entrypoint.nix {
-      inherit self inputs nixConfig;
+      inherit inputs nixConfig self;
       nixosDir = ./nixos;
       hosts = (import ./xelib/hosts.nix).hosts // nvstlyHosts.hosts;
       trustedHosts = (import ./xelib/hosts.nix).trustedHosts;

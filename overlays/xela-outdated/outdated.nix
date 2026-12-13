@@ -143,7 +143,7 @@ let
       ${e.attr} = cur // {
         live = cur.live ++ [
           {
-            inherit (e) host version source;
+            inherit (e) host source version;
           }
         ];
       };
@@ -216,11 +216,11 @@ let
       inherit
         attr
         branch
-        ours
-        tip
         next
         nextChanged
+        ours
         outdated
+        tip
         url
         ;
       live = map (l: l.host) t.live;
@@ -229,10 +229,10 @@ let
 in
 {
   inherit
-    stableRef
-    unstableRef
     nextRef
     nextSource
+    stableRef
+    unstableRef
     ;
   inherit (json) hosts system;
   packages = rows;

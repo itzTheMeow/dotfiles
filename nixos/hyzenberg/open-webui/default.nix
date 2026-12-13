@@ -4,7 +4,7 @@ let
 
   mkConfig = prefix_id: model_ids: {
     enable = true;
-    inherit prefix_id model_ids;
+    inherit model_ids prefix_id;
     connection_type = "external";
   };
 

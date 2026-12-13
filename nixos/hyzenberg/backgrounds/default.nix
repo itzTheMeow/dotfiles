@@ -16,7 +16,7 @@ let
   );
 
   configFile = (pkgs.formats.json { }).generate "backgrounds.json" {
-    inherit urls refreshSeconds;
+    inherit refreshSeconds urls;
   };
 in
 {
