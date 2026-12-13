@@ -70,8 +70,8 @@ lib.mkMerge (
           enable = true;
           settings = {
             runner.labels = runner.labels;
-            # allow nix sandboxing
-            container.options = "--cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt systempaths=unconfined";
+            # needed for nix sandboxing
+            container.options = "--privileged";
             server.connections.default = {
               url = xelib.apps.forgejo.url;
               uuid = runner.id;
