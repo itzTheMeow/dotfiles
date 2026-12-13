@@ -10,8 +10,6 @@
 }:
 # yeah yeah i know...
 let
-  winebin = "${wineWow64Packages.staging}/bin/wine";
-
   gameISO = fetchurl {
     url = "https://archive.org/download/HellsKitchenPC/Hell%27s%20Kitchen.iso";
     name = "hells-kitchen.iso"; # needs an explicit name because of invalid characters
@@ -32,7 +30,6 @@ let
       mv $out/frontpage.jpg $out/cover.jpg
     '';
   };
-
   launcher = writeShellScriptBin "hells-kitchen" ''
     # the game requires the installer to exist inside a cdrom to run
     ln -sfT ../drive_h "$WINEPREFIX/dosdevices/h:"
@@ -53,6 +50,7 @@ let
 
     ${winebin} "${gameSource}/Hell's Kitchen.exe"
   '';
+  winebin = "${wineWow64Packages.staging}/bin/wine";
 in
 symlinkJoin {
   name = "game-hells-kitchen";

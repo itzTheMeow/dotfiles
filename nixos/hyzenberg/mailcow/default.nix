@@ -9,16 +9,22 @@
   ...
 }:
 let
+  Environment = [
+    "HOME=${home}"
+    "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
+    "NTFY_TOPIC=${config.environment.sessionVariables.NTFY_TOPIC}"
+    "NTFY_TAGS=mail"
+  ];
   app = config.apps.mailcow;
   # stuff has to be in this dir
   dataDir = "/opt/mailcow-dockerized";
-
+  # env for checker services
+  home = "/home/${host.username}";
   mkMailSRV = service: port: {
     inherit port service;
     proto = "tcp";
     target = xelib.dns.fqdn xelib.mail.domain;
   };
-
   updateModule = import ./update.nix {
     inherit
       config
@@ -27,15 +33,6 @@ let
       pkgs
       ;
   };
-
-  # env for checker services
-  home = "/home/${host.username}";
-  Environment = [
-    "HOME=${home}"
-    "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
-    "NTFY_TOPIC=${config.environment.sessionVariables.NTFY_TOPIC}"
-    "NTFY_TAGS=mail"
-  ];
 in
 lib.mkMerge [
   updateModule

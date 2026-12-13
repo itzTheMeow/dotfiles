@@ -1,24 +1,8 @@
 { config, lib, ... }:
 let
-  app = config.apps.copyparty;
-
   adminAccount = "admin";
+  app = config.apps.copyparty;
   baseVolumeDir = "/var/lib/copyparty/volumes";
-
-  mkVolume = name: opts: {
-    "/${name}" = lib.recursiveUpdate {
-      path = "${baseVolumeDir}/${name}";
-      access = {
-        wG = "*"; # write/upget for everyone
-        A = adminAccount; # admin for admin
-      };
-      flags = {
-        fk = "8"; # 8-character filekeys
-        nosub = true; # no uploading into subfolders
-        e2d = true; # per-volume upload db
-      };
-    } opts;
-  };
   mkDropVolume =
     {
       # max expiry time for files
@@ -42,6 +26,20 @@ let
         maxb = "${toString (maxSize * maxUploads)}${maxUnit},${toString expiry}";
       };
     };
+  mkVolume = name: opts: {
+    "/${name}" = lib.recursiveUpdate {
+      path = "${baseVolumeDir}/${name}";
+      access = {
+        wG = "*"; # write/upget for everyone
+        A = adminAccount; # admin for admin
+      };
+      flags = {
+        fk = "8"; # 8-character filekeys
+        nosub = true; # no uploading into subfolders
+        e2d = true; # per-volume upload db
+      };
+    } opts;
+  };
 in
 {
   apps.copyparty = {

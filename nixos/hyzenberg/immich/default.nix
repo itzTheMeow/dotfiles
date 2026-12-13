@@ -6,8 +6,6 @@
 }:
 let
   app = config.apps.immich;
-  splitPublicDomain = xelib.dns.splitDomain app.details.publicDomain;
-
   # list of paths to be hosted publicly (shared links only)
   publicPaths = [
     # shared link routes (spa)
@@ -42,6 +40,7 @@ let
     "/api/timeline/"
     "/api/download/"
   ];
+  splitPublicDomain = xelib.dns.splitDomain app.details.publicDomain;
 in
 {
   apps.immich = {

@@ -4,10 +4,8 @@
   ...
 }:
 let
-  app = config.apps.linkwarden;
-  splitPublicDomain = xelib.dns.splitDomain app.details.publicDomain;
-
   OLLAMA_MODEL = "phi3:mini-4k";
+  app = config.apps.linkwarden;
   # list of paths to be hosted publicly
   publicPaths = [
     "/_next"
@@ -18,6 +16,7 @@ let
     "/favicon-16x16.png"
     "/public"
   ];
+  splitPublicDomain = xelib.dns.splitDomain app.details.publicDomain;
 in
 {
   apps.linkwarden = {

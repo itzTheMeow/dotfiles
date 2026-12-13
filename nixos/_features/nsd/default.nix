@@ -8,12 +8,11 @@
   ...
 }:
 let
-  isMaster = xelib.dns.Master == hostname;
-
   # merged list of zones with dnssec enabled
   dnssecZones = lib.flatten (
     map (host: host.config.dnszones.dnssecEnabled) (lib.attrValues self.nixosConfigurations)
   );
+  isMaster = xelib.dns.Master == hostname;
 in
 {
   # replace the module with our patched one

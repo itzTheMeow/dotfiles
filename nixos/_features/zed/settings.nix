@@ -51,10 +51,10 @@ in
   # fix comment colors not matching theme
   theme_overrides.${catppuccinThemeName}.syntax =
     let
+      commentColor = scope: theme.style.syntax.${scope}.color;
       theme = lib.findFirst (
         t: t.name == catppuccinThemeName
       ) (throw "catppuccin zed theme '${catppuccinThemeName}' not found") catppuccinThemeJSON.themes;
-      commentColor = scope: theme.style.syntax.${scope}.color;
     in
     {
       "constant.comment.todo".color = commentColor "comment.todo";

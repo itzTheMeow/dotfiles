@@ -19,17 +19,13 @@
 }:
 let
   cfg = config.programs.plasma;
-
-  # manage only when plasma is enabled and a favorites list is declared
-  manages = cfg.enable && cfg.bigscreenFavorites != null;
-
   # declared set, one storage id per line
   favoritesLines = pkgs.writeText "bigscreen-favorites-lines" (
     (lib.concatStringsSep "\n" (lib.unique cfg.bigscreenFavorites)) + "\n"
   );
-
   kreadconfig6 = lib.getExe' pkgs.kdePackages.kconfig "kreadconfig6";
-
+  # manage only when plasma is enabled and a favorites list is declared
+  manages = cfg.enable && cfg.bigscreenFavorites != null;
   ##############################################################################
   # Write bigscreen-favs from the declared storage ids.
   syncScript = pkgs.writeShellScript "bigscreen-favorites-sync" ''

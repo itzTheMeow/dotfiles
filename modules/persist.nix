@@ -17,46 +17,7 @@ let
     nameValuePair
     types
     ;
-
   cfg = config.persist;
-  usingSyncthing = cfg.sync != { };
-  syncthingRelay = xelib.apps.syncthing-relay;
-
-  syncthingGuiAddress = "127.0.0.1:8384";
-  syncthingApiKey = builtins.substring 0 32 (
-    builtins.hashString "sha256" "syncthing-tray-${toString self.lastModified}-${hostname}"
-  );
-
-  pathTreeType =
-    let
-      self = lib.types.nullOr (
-        lib.types.oneOf [
-          lib.types.str
-          (lib.types.listOf (
-            lib.types.oneOf [
-              lib.types.str
-              self
-            ]
-          ))
-          (lib.types.attrsOf self)
-        ]
-      );
-    in
-    self;
-
-  # clean path joiner
-  joinPath =
-    prefix: suffix:
-    if prefix == "" then
-      # root key should be an absolute path
-      if lib.hasPrefix "/" suffix then suffix else "/${suffix}"
-    else
-    # make sure theres no double-slash path
-    if lib.hasSuffix "/" prefix || lib.hasPrefix "/" suffix then
-      "${prefix}${suffix}"
-    else
-      "${prefix}/${suffix}";
-
   flattenPathTree =
     prefix: value:
     # if value is null, return nothing
@@ -79,9 +40,19 @@ let
     else
       # strings get joined to the current prefix
       [ (joinPath prefix (toString value)) ];
-
   flattenPaths = value: flattenPathTree "" value;
-
+  # clean path joiner
+  joinPath =
+    prefix: suffix:
+    if prefix == "" then
+      # root key should be an absolute path
+      if lib.hasPrefix "/" suffix then suffix else "/${suffix}"
+    else
+    # make sure theres no double-slash path
+    if lib.hasSuffix "/" prefix || lib.hasPrefix "/" suffix then
+      "${prefix}${suffix}"
+    else
+      "${prefix}/${suffix}";
   mkBtrfsMount = subvolume: {
     device = cfg.settings.device;
     fsType = "btrfs";
@@ -92,10 +63,6 @@ let
     ];
     neededForBoot = true;
   };
-
-  # sync directories that dont start with a `/` are relative to user
-  mkSyncPath = path: if lib.hasPrefix "/" path then path else "/home/${host.username}/${path}";
-
   mkPersistence = entry: {
     hideMounts = true;
     allowTrash = true;
@@ -106,7 +73,6 @@ let
       files = map (lib.removePrefix "/") (flattenPaths entry.userFiles);
     };
   };
-
   # storage paths under settings.dir that the current config links into the live system
   mkStoragePaths =
     entry:
@@ -123,6 +89,30 @@ let
         (map usr (flattenPaths entry.userFiles))
       ];
     };
+  # sync directories that dont start with a `/` are relative to user
+  mkSyncPath = path: if lib.hasPrefix "/" path then path else "/home/${host.username}/${path}";
+  pathTreeType =
+    let
+      self = lib.types.nullOr (
+        lib.types.oneOf [
+          lib.types.str
+          (lib.types.listOf (
+            lib.types.oneOf [
+              lib.types.str
+              self
+            ]
+          ))
+          (lib.types.attrsOf self)
+        ]
+      );
+    in
+    self;
+  syncthingApiKey = builtins.substring 0 32 (
+    builtins.hashString "sha256" "syncthing-tray-${toString self.lastModified}-${hostname}"
+  );
+  syncthingGuiAddress = "127.0.0.1:8384";
+  syncthingRelay = xelib.apps.syncthing-relay;
+  usingSyncthing = cfg.sync != { };
 in
 {
   options.persist = {

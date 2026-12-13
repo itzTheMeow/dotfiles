@@ -20,15 +20,6 @@
 }:
 let
   cfg = config.programs.plasma;
-
-  # manage only when plasma is enabled and a keep list is declared
-  manages = cfg.enable && cfg.bigscreenVisibleApps != null;
-
-  # keep list, one storage id per line
-  visibleLines = pkgs.writeText "bigscreen-visible-apps-lines" (
-    (lib.concatStringsSep "\n" (lib.unique cfg.bigscreenVisibleApps)) + "\n"
-  );
-
   ##############################################################################
   # Write applications-blacklistrc from the installed apps minus the keep list.
   # Blocklist values are KService desktop entry names = desktop file basenames
@@ -105,6 +96,12 @@ let
       printf '[Applications]\nblacklist=%s\n' "$blocklist" > "$rc"
     fi
   '';
+  # manage only when plasma is enabled and a keep list is declared
+  manages = cfg.enable && cfg.bigscreenVisibleApps != null;
+  # keep list, one storage id per line
+  visibleLines = pkgs.writeText "bigscreen-visible-apps-lines" (
+    (lib.concatStringsSep "\n" (lib.unique cfg.bigscreenVisibleApps)) + "\n"
+  );
 in
 {
   options.programs.plasma.bigscreenVisibleApps = lib.mkOption {

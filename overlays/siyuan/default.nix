@@ -16,25 +16,9 @@
 final: prev:
 let
   inherit (final) lib;
-  unstable = final.unstable;
-
-  version = "3.8.4";
-
-  src = unstable.fetchFromGitHub {
-    owner = "siyuan-note";
-    repo = "siyuan";
-    tag = "v${version}";
-    hash = "sha256-6UwmOxGyK4JC52TP88sE2JcYX8lOHdqtJmzWFdj350M=";
-  };
-
-  tesseract = unstable.tesseract.override {
-    enableLanguages = [ "eng" ];
-  };
-
   # unstable's native siyuan derivation; keep all its args/patches, just point
   # kernel at the 3.8.4 src + our OCR sidecar patch.
   base = unstable.siyuan;
-
   kernel = base.kernel.overrideAttrs (old: {
     name = "siyuan-${version}-kernel";
     inherit src;
@@ -58,21 +42,31 @@ let
 
     vendorHash = "sha256-atcvKc9q4Spuo20Ik8aFENgFf4zGBy8RiPhJsWUHr6w=";
   });
-
-  platformIds = {
-    "x86_64-linux" = "linux";
-    "aarch64-linux" = "linux-arm64";
-    "aarch64-darwin" = "darwin-arm64";
-  };
-  platformId =
-    platformIds.${unstable.stdenv.hostPlatform.system}
-      or (throw "Unsupported platform: ${unstable.stdenv.hostPlatform.system}");
+  pandocArchive = pandocArchives.${platformId};
   pandocArchives = {
     "linux" = "pandoc-linux-amd64.zip";
     "linux-arm64" = "pandoc-linux-arm64.zip";
     "darwin-arm64" = "pandoc-darwin-arm64.zip";
   };
-  pandocArchive = pandocArchives.${platformId};
+  platformId =
+    platformIds.${unstable.stdenv.hostPlatform.system}
+      or (throw "Unsupported platform: ${unstable.stdenv.hostPlatform.system}");
+  platformIds = {
+    "x86_64-linux" = "linux";
+    "aarch64-linux" = "linux-arm64";
+    "aarch64-darwin" = "darwin-arm64";
+  };
+  src = unstable.fetchFromGitHub {
+    owner = "siyuan-note";
+    repo = "siyuan";
+    tag = "v${version}";
+    hash = "sha256-6UwmOxGyK4JC52TP88sE2JcYX8lOHdqtJmzWFdj350M=";
+  };
+  tesseract = unstable.tesseract.override {
+    enableLanguages = [ "eng" ];
+  };
+  unstable = final.unstable;
+  version = "3.8.4";
 in
 {
   siyuan = base.overrideAttrs (old: {

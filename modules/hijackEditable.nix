@@ -4,16 +4,15 @@
       { config, lib, ... }:
       let
         cfg = config.home.hijackEditable;
-
-        # the home.file key has to be exactly what the declaring module used
-        toPath = path: if lib.hasPrefix "/" path then path else "\${HOME}/${path}";
-
         entryName =
           path:
           "hijackEditable-"
           + lib.strings.sanitizeDerivationName (
             lib.replaceStrings [ "/" ] [ "-" ] (lib.removePrefix "/" path)
           );
+
+        # the home.file key has to be exactly what the declaring module used
+        toPath = path: if lib.hasPrefix "/" path then path else "\${HOME}/${path}";
       in
       {
         options.home.hijackEditable = lib.mkOption {

@@ -14,10 +14,17 @@ let
     mkOption
     types
     ;
-
   cfg = config.programs.rustic-backup;
-  tomlFormat = pkgs.formats.toml { };
-
+  # normalize a password entry
+  mkPassword =
+    name: entry:
+    if builtins.isString entry then
+      {
+        uri = entry;
+        sopsHosts = [ name ];
+      }
+    else
+      entry;
   # a password entry is either a plain 1Password URI (sops on the profile's
   # own host) or an attrset with an explicit `sopsHosts` list
   passwordType = types.submodule (
@@ -40,17 +47,7 @@ let
       };
     }
   );
-
-  # normalize a password entry
-  mkPassword =
-    name: entry:
-    if builtins.isString entry then
-      {
-        uri = entry;
-        sopsHosts = [ name ];
-      }
-    else
-      entry;
+  tomlFormat = pkgs.formats.toml { };
 in
 {
   options.programs.rustic-backup = {
@@ -191,51 +188,12 @@ in
     let
       # normalized password entries
       allPasswords = lib.mapAttrs mkPassword cfg.passwords;
-      # profiles whose password is a sops secret on this host
-      sopsProfiles = lib.filterAttrs (_: pw: lib.elem hostname pw.sopsHosts) allPasswords;
-
-      # inject the password wiring into a profile's repository section
-      withPassword =
-        name: profile:
-        let
-          pw = allPasswords.${name} or null;
-          password =
-            if lib.elem hostname pw.sopsHosts then
-              { password-file = config.sops.secrets."rusticpw_${name}".path; }
-            else
-              { password-command = "op read ${pw.uri}"; };
-        in
-        if pw == null then
-          profile
-        else
-          profile
-          // {
-            # rustic allows `repository` as a plain string or an attrset;
-            # promote a string so the password wiring can be merged in
-            repository =
-              if builtins.isString (profile.repository or null) then
-                password // { repository = profile.repository; }
-              else
-                lib.recursiveUpdate (profile.repository or { }) password;
-          };
-
-      # wrapper scripts for runners
-      runnerScripts = lib.mapAttrsToList (
-        name: runner:
-        pkgs.writeShellScriptBin "rustic-${name}" ''
-          eval $(op signin)
-          exec op run ${
-            lib.concatMapStringsSep " " (env: "--env-file=${env}") runner.envFiles
-          } -- ${cfg.package}/bin/rustic -P ${runner.profile} "$@"
-        ''
-      ) cfg.runners;
-
       # extra args for the post-backup integrity check; a `null`
       # readDataSubset checks the repository structure only
       checkArgs = lib.optionalString (
         cfg.scheduler.check.readDataSubset != null
       ) "--read-data --read-data-subset=${cfg.scheduler.check.readDataSubset}";
-
+      pruneArgs = lib.concatStringsSep " " pruneFlags;
       # snapshot retention for the post-check prune; null entries are skipped
       pruneFlags = lib.optionals cfg.scheduler.prune.enable (
         (lib.optionals (cfg.scheduler.prune.keepWithin != null) [
@@ -252,8 +210,16 @@ in
         ])
         ++ cfg.scheduler.prune.extraPruneFlags
       );
-      pruneArgs = lib.concatStringsSep " " pruneFlags;
-
+      # wrapper scripts for runners
+      runnerScripts = lib.mapAttrsToList (
+        name: runner:
+        pkgs.writeShellScriptBin "rustic-${name}" ''
+          eval $(op signin)
+          exec op run ${
+            lib.concatMapStringsSep " " (env: "--env-file=${env}") runner.envFiles
+          } -- ${cfg.package}/bin/rustic -P ${runner.profile} "$@"
+        ''
+      ) cfg.runners;
       # the scheduled run: backup -> integrity check -> optional prune.
       # Each step streams its output to the journal as it happens (via tee);
       # a failed step pings ntfy with the error tail and fails the service.
@@ -297,6 +263,32 @@ in
             ""
         )
       );
+      # profiles whose password is a sops secret on this host
+      sopsProfiles = lib.filterAttrs (_: pw: lib.elem hostname pw.sopsHosts) allPasswords;
+      # inject the password wiring into a profile's repository section
+      withPassword =
+        name: profile:
+        let
+          password =
+            if lib.elem hostname pw.sopsHosts then
+              { password-file = config.sops.secrets."rusticpw_${name}".path; }
+            else
+              { password-command = "op read ${pw.uri}"; };
+          pw = allPasswords.${name} or null;
+        in
+        if pw == null then
+          profile
+        else
+          profile
+          // {
+            # rustic allows `repository` as a plain string or an attrset;
+            # promote a string so the password wiring can be merged in
+            repository =
+              if builtins.isString (profile.repository or null) then
+                password // { repository = profile.repository; }
+              else
+                lib.recursiveUpdate (profile.repository or { }) password;
+          };
     in
     mkIf cfg.enable {
       # profiles in the global config dir, so the backup scheduler and all

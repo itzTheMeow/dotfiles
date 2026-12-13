@@ -7,21 +7,19 @@
   ...
 }@inputs:
 let
-  # hosts that should have less games
-  minimalGamesHosts = [ ];
-  # specific games to include for "minimal" installs
-  minimalGames = [
-    "pvz-fusion"
-    "prism-launcher"
-  ];
-
   dir = builtins.readDir ./.;
   gameDirs = builtins.filter (
     name:
     dir.${name} == "directory"
     && (!(builtins.elem hostname minimalGamesHosts) || builtins.elem name minimalGames)
   ) (builtins.attrNames dir);
-
+  # specific games to include for "minimal" installs
+  minimalGames = [
+    "pvz-fusion"
+    "prism-launcher"
+  ];
+  # hosts that should have less games
+  minimalGamesHosts = [ ];
   # shared utilities between all games
   utils = {
     # download any asset
@@ -59,7 +57,6 @@ let
           curl -sfL "$url" -o "$out"
         '';
   };
-
   winebin = "${pkgs.wineWow64Packages.staging}/bin/wine";
   wineprefix = ".wine";
   wineprefixAbsolute = "/home/${host.username}/${wineprefix}";

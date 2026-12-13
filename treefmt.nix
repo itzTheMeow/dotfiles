@@ -9,6 +9,7 @@
       attrs.sort = false;
       args.sort = true;
       inherits.sort = true; # sort names inside inherit blocks
+      lets.sort = true; # sorts let...in
       files = [
         {
           pattern = "features.nix";

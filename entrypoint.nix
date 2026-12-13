@@ -27,7 +27,8 @@
 }:
 let
   inherit (inputs.nixpkgs) lib;
-
+  # the primary cache - the one CI pushes to
+  attic = builtins.head attics;
   # parse the attic settings from the nixConfig
   # this'll need changed if the URLs ever change shape
   atticFrom =
@@ -40,41 +41,10 @@ let
       cacheName = builtins.elemAt match 1;
       inherit publicKey;
     };
-
   # every substituter from the nixConfig, in order
   attics =
     lib.zipListsWith atticFrom nixConfig.extra-substituters
       nixConfig.extra-trusted-public-keys;
-  # the primary cache - the one CI pushes to
-  attic = builtins.head attics;
-
-  nixpkgs_args = system: {
-    inherit system;
-    config.allowUnfree = true;
-    overlays = [
-      # overlays from inputs
-      inputs.ios-apt.overlays.default
-      inputs.nix-vscode-extensions.overlays.default
-      inputs.timefinder-electron.overlays.default
-      # expose nixpkgs-unstable so overlays can use `final.unstable`
-      (final: prev: {
-        unstable = import inputs.nixpkgs-unstable {
-          inherit system;
-          config.allowUnfree = true;
-        };
-      })
-    ]
-    # custom overlays
-    ++ (map (file: import ./overlays/${file}) (builtins.attrNames (builtins.readDir ./overlays)));
-  };
-
-  home-manager-modules = [
-    inputs.catppuccin.homeModules.catppuccin
-    inputs.plasma-manager.homeModules.plasma-manager
-    inputs.sops-nix.homeManagerModules.sops
-    (import ./xelib/opsecrets.nix).homeManagerModule
-  ];
-
   # hosts with configs to build: directories in nixosDir that aren't internal
   buildableHosts =
     let
@@ -83,12 +53,15 @@ let
     builtins.filter (name: entries.${name} == "directory" && !lib.strings.hasPrefix "_" name) (
       builtins.attrNames entries
     );
-
+  home-manager-modules = [
+    inputs.catppuccin.homeModules.catppuccin
+    inputs.plasma-manager.homeModules.plasma-manager
+    inputs.sops-nix.homeManagerModules.sops
+    (import ./xelib/opsecrets.nix).homeManagerModule
+  ];
   mkNixosConfiguration =
     system: hostname:
     let
-      pkgs = import inputs.nixpkgs (nixpkgs_args system);
-
       extras = {
         inherit
           attic
@@ -109,23 +82,6 @@ let
         inherit (inputs) dns home-manager;
         host = xelib.hosts.${hostname};
       };
-
-      xelib =
-        (import ./xelib/default.nix (extras // { inherit pkgs; }))
-        # tack on umport library
-        // {
-          umport = inputs.nypkgs.lib.${system}.umport;
-        };
-
-      # modules/*.hm.nix are home-manager sharedModules, the rest are NixOS modules
-      moduleFiles = xelib.umport { path = ./modules; };
-      hmModuleFile = file: lib.hasSuffix ".hm.nix" (toString file);
-      nixosModules = builtins.filter (file: !hmModuleFile file) moduleFiles;
-      hmModules = builtins.filter hmModuleFile moduleFiles;
-
-      hostDir = nixosDir + "/${hostname}";
-      hostEntries = builtins.readDir hostDir;
-
       # prefer a caller-local feature dir, falling back to this repo's shared ones
       featurePath =
         feature:
@@ -133,7 +89,10 @@ let
           nixosDir + "/_features/${feature}"
         else
           ./nixos/_features/${feature};
-
+      hmModuleFile = file: lib.hasSuffix ".hm.nix" (toString file);
+      hmModules = builtins.filter hmModuleFile moduleFiles;
+      hostDir = nixosDir + "/${hostname}";
+      hostEntries = builtins.readDir hostDir;
       hostImports =
         # local machine-specific overrides - a committed stub (skip-worktree
         # hides local edits); imported unconditionally since pure-eval
@@ -158,6 +117,16 @@ let
         )
         # import all enabled features
         ++ map featurePath (import (hostDir + "/features.nix"));
+      # modules/*.hm.nix are home-manager sharedModules, the rest are NixOS modules
+      moduleFiles = xelib.umport { path = ./modules; };
+      nixosModules = builtins.filter (file: !hmModuleFile file) moduleFiles;
+      pkgs = import inputs.nixpkgs (nixpkgs_args system);
+      xelib =
+        (import ./xelib/default.nix (extras // { inherit pkgs; }))
+        # tack on umport library
+        // {
+          umport = inputs.nypkgs.lib.${system}.umport;
+        };
     in
     lib.nixosSystem {
       inherit system;
@@ -208,22 +177,33 @@ let
         inherit xelib;
       };
     };
-
+  nixpkgs_args = system: {
+    inherit system;
+    config.allowUnfree = true;
+    overlays = [
+      # overlays from inputs
+      inputs.ios-apt.overlays.default
+      inputs.nix-vscode-extensions.overlays.default
+      inputs.timefinder-electron.overlays.default
+      # expose nixpkgs-unstable so overlays can use `final.unstable`
+      (final: prev: {
+        unstable = import inputs.nixpkgs-unstable {
+          inherit system;
+          config.allowUnfree = true;
+        };
+      })
+    ]
+    # custom overlays
+    ++ (map (file: import ./overlays/${file}) (builtins.attrNames (builtins.readDir ./overlays)));
+  };
   perSystem =
     system:
     let
-      pkgs = import inputs.nixpkgs (nixpkgs_args system);
-      lib = pkgs.lib;
-
-      # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
-      # pedantix layers configurable reordering (function args, attrs, ...) on top of nixfmt
-      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs {
-        imports = [
-          ./treefmt.nix
-          inputs.pedantix.treefmtModules.default
-        ];
-      };
-
+      allPackages = lib.mergeAttrsList (
+        map (host: hostPackages (nixosDir + "/${host}")) (
+          buildableHosts ++ lib.optionals (builtins.pathExists (nixosDir + "/_features")) [ "_features" ]
+        )
+      );
       # maps all *.package.nix files to their directory name
       # appends the * part if it exists
       hostPackages =
@@ -244,8 +224,8 @@ let
                   findPackages path (relParts ++ [ name ])
                 else if entries.${name} == "regular" && lib.hasSuffix "package.nix" name then
                   let
-                    prefix = lib.removeSuffix "." (lib.removeSuffix "package.nix" name);
                     attrName = lib.concatStringsSep "-" (relParts ++ lib.optional (prefix != "") prefix);
+                    prefix = lib.removeSuffix "." (lib.removeSuffix "package.nix" name);
                   in
                   [ (lib.nameValuePair attrName (pkgs.callPackage path { })) ]
                 else
@@ -255,12 +235,16 @@ let
             ];
         in
         builtins.listToAttrs (findPackages hostDir [ ]);
-
-      allPackages = lib.mergeAttrsList (
-        map (host: hostPackages (nixosDir + "/${host}")) (
-          buildableHosts ++ lib.optionals (builtins.pathExists (nixosDir + "/_features")) [ "_features" ]
-        )
-      );
+      lib = pkgs.lib;
+      pkgs = import inputs.nixpkgs (nixpkgs_args system);
+      # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
+      # pedantix layers configurable reordering (function args, attrs, ...) on top of nixfmt
+      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs {
+        imports = [
+          ./treefmt.nix
+          inputs.pedantix.treefmtModules.default
+        ];
+      };
     in
     {
       packages = allPackages;

@@ -9,45 +9,7 @@
 }:
 let
   app = xelib.apps.rustdesk;
-  user = host.username;
   configDir = "/home/${user}/.config/rustdesk";
-
-  # merge one `key = "value"` line into the [options] table, so options changed
-  # in the GUI survive a re-seed (these are inlined into the script body, so they
-  # use the `$rustdesk2` variable directly rather than arguments)
-  setOption = key: value: ''
-    if grep -q '^${key} = ' "$rustdesk2"; then
-      sed -i 's|^${key} = .*|${key} = "${value}"|' "$rustdesk2"
-    else
-      sed -i '/^\[options\]/a ${key} = "${value}"' "$rustdesk2"
-    fi
-  '';
-
-  # replace a top-level key with the contents of a sops secret, but only when the
-  # intended value changed (`.nix-<key>` sentinel holding the sha256 of the
-  # secret): rustdesk re-encrypts `id`/`password` on every store, so the
-  # plaintext on disk is not a usable comparison
-  setValue = key: delRegex: secretFile: ''
-    actual=$(sha256sum '${secretFile}' | cut -d' ' -f1)
-    if [ "$(cat "$dir/.nix-${key}" 2>/dev/null)" != "$actual" ]; then
-      value=$(tr -d '\n' < '${secretFile}')
-      escaped=$(printf '%s' "$value" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
-      sed -i -E '/^(${delRegex})[[:space:]]*=/d' "$rustdesk"
-      printf '${key} = "%s"\n' "$escaped" | cat - "$rustdesk" > "$rustdesk.new"
-      mv "$rustdesk.new" "$rustdesk"
-      chmod 0600 "$rustdesk"
-      printf '%s' "$actual" > "$dir/.nix-${key}"
-    fi
-  '';
-
-  # like setOption, but the value is read at runtime from a sops secret file
-  setOptionFromFile = key: secretFile: ''
-    sed -i '/^${key} = /d' "$rustdesk2"
-    value=$(tr -d '\n' < '${secretFile}')
-    escaped=$(printf '%s' "$value" | sed -e 's/[\\&|]/\\&/g')
-    sed -i "s|^\[options\]|[options]\n${key} = \"$escaped\"|" "$rustdesk2"
-  '';
-
   seedConfig = pkgs.writeShellApplication {
     name = "rustdesk-seed-config";
     runtimeInputs = with pkgs; [
@@ -85,6 +47,40 @@ let
       chown -R "$user" "$dir"
     '';
   };
+  # merge one `key = "value"` line into the [options] table, so options changed
+  # in the GUI survive a re-seed (these are inlined into the script body, so they
+  # use the `$rustdesk2` variable directly rather than arguments)
+  setOption = key: value: ''
+    if grep -q '^${key} = ' "$rustdesk2"; then
+      sed -i 's|^${key} = .*|${key} = "${value}"|' "$rustdesk2"
+    else
+      sed -i '/^\[options\]/a ${key} = "${value}"' "$rustdesk2"
+    fi
+  '';
+  # like setOption, but the value is read at runtime from a sops secret file
+  setOptionFromFile = key: secretFile: ''
+    sed -i '/^${key} = /d' "$rustdesk2"
+    value=$(tr -d '\n' < '${secretFile}')
+    escaped=$(printf '%s' "$value" | sed -e 's/[\\&|]/\\&/g')
+    sed -i "s|^\[options\]|[options]\n${key} = \"$escaped\"|" "$rustdesk2"
+  '';
+  # replace a top-level key with the contents of a sops secret, but only when the
+  # intended value changed (`.nix-<key>` sentinel holding the sha256 of the
+  # secret): rustdesk re-encrypts `id`/`password` on every store, so the
+  # plaintext on disk is not a usable comparison
+  setValue = key: delRegex: secretFile: ''
+    actual=$(sha256sum '${secretFile}' | cut -d' ' -f1)
+    if [ "$(cat "$dir/.nix-${key}" 2>/dev/null)" != "$actual" ]; then
+      value=$(tr -d '\n' < '${secretFile}')
+      escaped=$(printf '%s' "$value" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+      sed -i -E '/^(${delRegex})[[:space:]]*=/d' "$rustdesk"
+      printf '${key} = "%s"\n' "$escaped" | cat - "$rustdesk" > "$rustdesk.new"
+      mv "$rustdesk.new" "$rustdesk"
+      chmod 0600 "$rustdesk"
+      printf '%s' "$actual" > "$dir/.nix-${key}"
+    fi
+  '';
+  user = host.username;
 in
 {
   environment.systemPackages = [ pkgs.rustdesk-flutter ];

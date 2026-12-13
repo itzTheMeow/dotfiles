@@ -7,8 +7,8 @@
   ...
 }:
 let
-  cfg = config.nginx;
   inherit (lib) mkOption types;
+  cfg = config.nginx;
 
   # default directory for acme certs
   defaultCertDir = "/var/lib/acme/default-cert";

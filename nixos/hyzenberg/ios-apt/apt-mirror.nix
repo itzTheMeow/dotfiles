@@ -5,10 +5,44 @@
   ...
 }:
 let
-  mirror = pkgs.xela-apt-mirror;
-  subdomain = "apt-mirrors";
+  # static package-manager app icons
+  appIcons = pkgs.linkFarm "apt-mirror-app-icons" [
+    {
+      name = "cydia.png";
+      path = pkgs.fetchurl {
+        url = "https://web.archive.org/web/20110826042342im_/http://cydia.saurik.com/icon.png";
+        hash = "sha256-STJa0dO86A5/tmSM271qAydycn8IaZOBKXUV91iXbqw=";
+      };
+    }
+    {
+      name = "sileo.png";
+      path = pkgs.fetchurl {
+        url = "https://web.archive.org/web/20261003142242im_/https://getsileo.app/img/icon.png";
+        hash = "sha256-zUqseciAkV9iDWkgbHbIKwqV1vZbJUH2RRImaKZey8Q=";
+      };
+    }
+    {
+      name = "zebra.png";
+      path = pkgs.fetchurl {
+        url = "https://web.archive.org/web/20220105021954im_/https://getzbra.com/apple-touch-icon.png";
+        hash = "sha256-EqIVyGmFkYfPQLsXH9a2ZgAcnIE2/0k5w4T4IsyTy4w=";
+      };
+    }
+  ];
   dataDir = "/var/lib/apt-mirrors";
-
+  mirror = pkgs.xela-apt-mirror;
+  mirrorConfig = pkgs.writeText "apt-mirror-config.json" (
+    builtins.toJSON {
+      dataDir = dataDir;
+      publicUrl = "https://${subdomain}.${xelib.domain}";
+      repos = map (r: {
+        url = r.url;
+        name = r.name or "";
+        distribution = r.distribution or "";
+        insecure = r.insecure or false;
+      }) repos;
+    }
+  );
   # master repo list
   repos = [
     {
@@ -160,44 +194,7 @@ let
         "1700"
         "1800"
       ];
-
-  mirrorConfig = pkgs.writeText "apt-mirror-config.json" (
-    builtins.toJSON {
-      dataDir = dataDir;
-      publicUrl = "https://${subdomain}.${xelib.domain}";
-      repos = map (r: {
-        url = r.url;
-        name = r.name or "";
-        distribution = r.distribution or "";
-        insecure = r.insecure or false;
-      }) repos;
-    }
-  );
-
-  # static package-manager app icons
-  appIcons = pkgs.linkFarm "apt-mirror-app-icons" [
-    {
-      name = "cydia.png";
-      path = pkgs.fetchurl {
-        url = "https://web.archive.org/web/20110826042342im_/http://cydia.saurik.com/icon.png";
-        hash = "sha256-STJa0dO86A5/tmSM271qAydycn8IaZOBKXUV91iXbqw=";
-      };
-    }
-    {
-      name = "sileo.png";
-      path = pkgs.fetchurl {
-        url = "https://web.archive.org/web/20261003142242im_/https://getsileo.app/img/icon.png";
-        hash = "sha256-zUqseciAkV9iDWkgbHbIKwqV1vZbJUH2RRImaKZey8Q=";
-      };
-    }
-    {
-      name = "zebra.png";
-      path = pkgs.fetchurl {
-        url = "https://web.archive.org/web/20220105021954im_/https://getzbra.com/apple-touch-icon.png";
-        hash = "sha256-EqIVyGmFkYfPQLsXH9a2ZgAcnIE2/0k5w4T4IsyTy4w=";
-      };
-    }
-  ];
+  subdomain = "apt-mirrors";
 in
 {
   services.nginx.virtualHosts."${subdomain}.${xelib.domain}" = {

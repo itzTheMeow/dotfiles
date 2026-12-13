@@ -5,16 +5,15 @@ let
     command = "-${command}";
     inherit when;
   };
+  diff = "isInDiffEditor";
+  edit = "editorTextFocus && !editorReadonly";
+  focus = "editorTextFocus";
+  fold = "editorTextFocus && foldingEnabled";
+  keybind = "inKeybindings && keybindingFocus";
   # direct binding; prefix command with "-" to unbind
   plain = when: key: command: {
     inherit command key when;
   };
-
-  edit = "editorTextFocus && !editorReadonly";
-  fold = "editorTextFocus && foldingEnabled";
-  focus = "editorTextFocus";
-  diff = "isInDiffEditor";
-  keybind = "inKeybindings && keybindingFocus";
   view = "focusedView != ''";
 in
 [

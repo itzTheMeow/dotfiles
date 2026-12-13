@@ -4,14 +4,6 @@
   fetchFromGitea,
 }:
 let
-  src = fetchFromGitea {
-    domain = "forge.xela.codes";
-    owner = "xela-archive";
-    repo = "YTMusic";
-    rev = "7643a2708be177c7d0b6d26582b8d7a300dcf4af";
-    hash = "sha256-sJP985kTPF/efVYLUL1WCCnraiSfL8Jcu066uybSrH8=";
-  };
-
   client = buildPnpmPackage {
     pname = "ytmusic";
     version = "0.0.0";
@@ -26,6 +18,13 @@ let
       mv $out/dist/* $out/
       rmdir $out/dist
     '';
+  };
+  src = fetchFromGitea {
+    domain = "forge.xela.codes";
+    owner = "xela-archive";
+    repo = "YTMusic";
+    rev = "7643a2708be177c7d0b6d26582b8d7a300dcf4af";
+    hash = "sha256-sJP985kTPF/efVYLUL1WCCnraiSfL8Jcu066uybSrH8=";
   };
 in
 buildGoModule {

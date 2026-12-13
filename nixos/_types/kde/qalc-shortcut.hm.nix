@@ -38,9 +38,8 @@
   ...
 }:
 let
-  kglobalshortcutsrc = "\${QALC_KGLOBALSHORTRC:-\$HOME/.config/kglobalshortcutsrc}";
   appletsrc = "\${QALC_APPLETSRC:-\$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc}";
-
+  kglobalshortcutsrc = "\${QALC_KGLOBALSHORTRC:-\$HOME/.config/kglobalshortcutsrc}";
   reconcileScript = pkgs.writeShellScript "qalc-widget-shortcut-reconcile" ''
     set -euo pipefail
 

@@ -10,35 +10,8 @@
 let
   # config references
   app = config.apps.headscale;
-
-  # hardcoded tailnet prefix (matches headscale default; not parameterised because
-  # config.services.headscale.settings.ip_prefixes is freeform YAML)
-  tailnetPrefix = "100.64.0.0/10";
-  vpnPoolIp = "10.60.0.1";
-
-  # paths / names
-  stateDir = "/var/lib/ipad4-gateway";
-  runDir = "/run/ipad4-gateway";
-  profilesDir = "${runDir}/profiles";
-  vpnContainer = "ipad4-gateway-vpn";
-  tailscaleContainer = "ipad4-gateway-tailscale";
-  secretName = "ipad4-gateway";
-  tailscaleImage = "tailscale/tailscale:v1.98.4";
-
-  # derived values
-  publicIp = xelib.dns.addr.ehrman;
-  serverFqdn = app.domain;
   baseDomain = config.services.headscale.settings.dns.base_domain;
-  serverCertCn = "ipad4-gateway.${baseDomain}";
   caCn = "xela iPad 4 Gateway CA";
-
-  # DNS server handed to the iPad: the ipad4 node's own tailnet address, which
-  # always exists inside the gateway netns (tailscale0). MagicDNS
-  # (100.100.100.100) can't be used: it only answers via the local tailscaled
-  # resolver, whose upstreams are empty inside this container (it can't watch
-  # /etc/resolv.conf), so every query ends in SERVFAIL.
-  gatewayDns = xelib.hosts.ipad4.ip;
-
   # local resolver for tunnel clients: answers tailnet names from generated
   # records and forwards everything else to public resolvers
   dnsRecords =
@@ -57,7 +30,6 @@ let
         }
       ) xelib.hosts
     );
-
   dnsmasqConf = pkgs.writeText "ipad4-dnsmasq.conf" (
     lib.concatStringsSep "\n" (
       [
@@ -73,157 +45,6 @@ let
       ++ map (r: "host-record=${r.name},${r.value}") (lib.filter (r: r.type == "A") dnsRecords)
     )
   );
-
-  # libreswan compiles out DH2/modp1024 by default, but iOS 6 only negotiates
-  # DH2 (confirmed from live connect logs), so a USE_DH2 rebuild is required.
-  # 26.11's libreswan 5.4.x can't do that build: upstream missed the KEM->KE
-  # rename inside the USE_DH2 block, and master deleted DH2 (and made the
-  # USE_DH2 knob a hard make error) for 5.5+ - libreswan 9408ac6a34. So this
-  # pins the nixos-26.05 branch's libreswan 5.3.x instead, which predates the
-  # rename, still builds with USE_DH2=true, and keeps getting libreswan
-  # security backports. Revisit when 26.05 goes EOL (revert-patch or freeze).
-  libreswan = (import inputs.nixpkgs-2605 { inherit system; }).libreswan.overrideAttrs (old: {
-    makeFlags = old.makeFlags ++ [ "USE_DH2=true" ];
-  });
-
-  # dnsmasq tries to resolve its --user name, which needs a passwd entry; the
-  # minimal image has none
-  etcPasswd = pkgs.writeTextDir "etc/passwd" "root:x:0:0:root:/root:/bin/sh\n";
-
-  # libreswan updown hook: the exit-node routing (tailscale rule 5270 ->
-  # table 52 default via tailscale0) makes the xfrm outer route for
-  # server->client traffic point at tailscale0 (dropped by Mullvad), because
-  # skb marks don't survive into the encapsulated packet's route lookup.
-  # Routing the SA peer's public IP into the main table via a pre-5270 rule
-  # guarantees the outer ESP/IKE replies always egress eth0.
-  updown = pkgs.writeShellScript "ipad4-ipsec-updown" ''
-    case "$PLUTO_VERB" in
-      up-client | route-client)
-        ip rule show | grep -qF "to $PLUTO_PEER lookup main" \
-          || ip rule add to "$PLUTO_PEER" lookup main priority 5195
-        ;;
-      down-client | unroute-client)
-        ip rule del to "$PLUTO_PEER" lookup main priority 5195 2>/dev/null || true
-        ;;
-    esac
-  '';
-
-  # Why Cisco IPsec (IKEv1 XAUTH) and not IKEv2 or L2TP:
-  # - the target iPad runs iOS 6-10; IKEv2 only exists from iOS 8 and would not
-  #   serve iOS 6, and modern strongSwan has no IKEv1 at all, so this is a
-  #   libreswan-based replacement
-  # - L2TP was rejected because iOS's L2TP client cannot do split tunneling
-  #   (no route push at all; "Send All Traffic" is all-or-nothing), while the
-  #   Cisco client installs server-pushed split networks (CISCO_SPLIT_INCLUDE)
-  # - PPTP was removed from iOS 10, so it can't serve both generations
-  #
-  # Two conns serve the same tunnel: PSK+XAUTH for iOS 6 (whose client has a
-  # UDP-fragmentation bug that breaks cert-based handshakes), and certificate
-  # machine auth for iOS 10 (VPN On-Demand is certificate-only per Apple).
-  # Secrets (PSK line, xauth passwd file) are appended at runtime from sops env.
-  #
-  # Tunnel shape: iOS 10 honours the pushed split (only the tailnet prefix goes
-  # through the tunnel). iOS 6 has no send-all-traffic toggle for this profile
-  # type and routes EVERYTHING in, so its world-bound traffic must be handled
-  # here: the tailscale sidecar runs as an exit-node user (--exit-node=
-  # mullvad-ashburn), so the client's world traffic and the dnsmasq upstream
-  # queries leave at the Mullvad relay instead of this host's IP (the eth0
-  # MASQUERADE below is only a fallback for when the exit node is unavailable).
-  #
-  # Contingencies / watch-outs:
-  # - iOS 6 only negotiates DH2/modp1024 (confirmed from live connect logs), so
-  #   libreswan is rebuilt with USE_DH2=true above; the modp1024 proposals in
-  #   ike= depend on that rebuild. DES-CBC offers from iOS 6 are simply not
-  #   matched (DES is gone from libreswan entirely); AES/3DES over DH2 win.
-  # - both conns match right=%any; pluto picks by the SA's auth method. If a
-  #   client lands on the wrong conn, check `ipsec status`/the pluto log.
-  # - iOS does not rekey IKEv1 reliably, hence rekey=no and equal SA lifetimes:
-  #   the tunnel is dropped after 8h and the client reconnects via DPD.
-  ipsecConf = pkgs.writeText "ipad4-ipsec.conf" ''
-    # ikev1-policy: libreswan 5 drops IKEv1 by default; these conns are IKEv1
-    config setup
-      ikev1-policy=accept
-
-    conn ipad4-psk
-      keyexchange=ikev1
-      authby=secret
-      left=%defaultroute
-      # iOS 6 force-tunnels everything (proposes 0.0.0.0/0 regardless of any
-      # pushed split), so this conn must be a full tunnel or the client's
-      # non-tailnet packets die on the inbound xfrm policy check
-      leftsubnet=0.0.0.0/0
-      leftupdown=${updown}
-      right=%any
-      rightaddresspool=${vpnPoolIp}
-      leftxauthserver=yes
-      rightxauthclient=yes
-      leftmodecfgserver=yes
-      rightmodecfgclient=yes
-      modecfgpull=yes
-      xauthby=file
-      # full-tunnel conn: no split to push
-      cisco-unity=yes
-      modecfgdns=${gatewayDns}
-      fragmentation=yes
-      pfs=no
-      rekey=no
-      ikelifetime=8h
-      keylife=8h
-      # server-side DPD stays off (defaults are 0/off). In libreswan 5 a DPD
-      # hold is connection-instance-wide and uniqueids is ignored for
-      # xauthserver+authby=secret group-PSK clients, so a stale SA's DPD timer
-      # was killing the client's just-re-established tunnel on wake-up
-      # reconnects. iOS runs its own DPD/auto-retry anyway; unclean vanish
-      # leaves a stale SA that self-expires with the negotiated SA lifetime.
-      ike=aes256-sha2-modp2048,aes256-sha1-modp2048,aes128-sha1-modp2048,aes128-sha1-modp1536,3des-sha1-modp1536,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
-      esp=aes256-sha1,aes128-sha1,3des-sha1
-      auto=add
-
-    # xauthby=alwaysok is only acceptable with real machine auth (the cert):
-    # iOS always runs the XAUTH round even for cert connections, and there is
-    # no second secret to check here
-    conn ipad4-cert
-      keyexchange=ikev1
-      authby=rsasig
-      leftcert=ipad4-gateway
-      leftsendcert=always
-      left=%defaultroute
-      leftsubnet=${tailnetPrefix}
-      leftupdown=${updown}
-      right=%any
-      rightaddresspool=${vpnPoolIp}
-      leftxauthserver=yes
-      rightxauthclient=yes
-      leftmodecfgserver=yes
-      rightmodecfgclient=yes
-      modecfgpull=yes
-      xauthby=alwaysok
-      cisco-unity=yes
-      cisco-split=yes
-      modecfgdns=${gatewayDns}
-      fragmentation=yes
-      pfs=no
-      rekey=no
-      ikelifetime=8h
-      keylife=8h
-
-      ike=aes256-sha2-modp2048,aes256-sha1-modp2048,aes128-sha1-modp2048,aes128-sha1-modp1536,3des-sha1-modp1536,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
-      esp=aes256-sha1,aes128-sha1,3des-sha1
-      auto=add
-  '';
-
-  profileIos6 = pkgs.replaceVars ./profile.mobileconfig.in {
-    SERVER_ADDRESS = publicIp;
-    BASE_DOMAIN = baseDomain;
-    DNS_SERVER = gatewayDns;
-  };
-
-  profileIos10 = pkgs.replaceVars ./profile-ios10.mobileconfig.in {
-    SERVER_ADDRESS = publicIp;
-    BASE_DOMAIN = baseDomain;
-    DNS_SERVER = gatewayDns;
-  };
-
   entrypoint = pkgs.writeShellScript "ipad4-gateway-entrypoint" ''
     set -euo pipefail
 
@@ -404,7 +225,171 @@ let
     done
     wait "$PLUTO_PID"
   '';
+  # dnsmasq tries to resolve its --user name, which needs a passwd entry; the
+  # minimal image has none
+  etcPasswd = pkgs.writeTextDir "etc/passwd" "root:x:0:0:root:/root:/bin/sh\n";
+  # DNS server handed to the iPad: the ipad4 node's own tailnet address, which
+  # always exists inside the gateway netns (tailscale0). MagicDNS
+  # (100.100.100.100) can't be used: it only answers via the local tailscaled
+  # resolver, whose upstreams are empty inside this container (it can't watch
+  # /etc/resolv.conf), so every query ends in SERVFAIL.
+  gatewayDns = xelib.hosts.ipad4.ip;
+  # Why Cisco IPsec (IKEv1 XAUTH) and not IKEv2 or L2TP:
+  # - the target iPad runs iOS 6-10; IKEv2 only exists from iOS 8 and would not
+  #   serve iOS 6, and modern strongSwan has no IKEv1 at all, so this is a
+  #   libreswan-based replacement
+  # - L2TP was rejected because iOS's L2TP client cannot do split tunneling
+  #   (no route push at all; "Send All Traffic" is all-or-nothing), while the
+  #   Cisco client installs server-pushed split networks (CISCO_SPLIT_INCLUDE)
+  # - PPTP was removed from iOS 10, so it can't serve both generations
+  #
+  # Two conns serve the same tunnel: PSK+XAUTH for iOS 6 (whose client has a
+  # UDP-fragmentation bug that breaks cert-based handshakes), and certificate
+  # machine auth for iOS 10 (VPN On-Demand is certificate-only per Apple).
+  # Secrets (PSK line, xauth passwd file) are appended at runtime from sops env.
+  #
+  # Tunnel shape: iOS 10 honours the pushed split (only the tailnet prefix goes
+  # through the tunnel). iOS 6 has no send-all-traffic toggle for this profile
+  # type and routes EVERYTHING in, so its world-bound traffic must be handled
+  # here: the tailscale sidecar runs as an exit-node user (--exit-node=
+  # mullvad-ashburn), so the client's world traffic and the dnsmasq upstream
+  # queries leave at the Mullvad relay instead of this host's IP (the eth0
+  # MASQUERADE below is only a fallback for when the exit node is unavailable).
+  #
+  # Contingencies / watch-outs:
+  # - iOS 6 only negotiates DH2/modp1024 (confirmed from live connect logs), so
+  #   libreswan is rebuilt with USE_DH2=true above; the modp1024 proposals in
+  #   ike= depend on that rebuild. DES-CBC offers from iOS 6 are simply not
+  #   matched (DES is gone from libreswan entirely); AES/3DES over DH2 win.
+  # - both conns match right=%any; pluto picks by the SA's auth method. If a
+  #   client lands on the wrong conn, check `ipsec status`/the pluto log.
+  # - iOS does not rekey IKEv1 reliably, hence rekey=no and equal SA lifetimes:
+  #   the tunnel is dropped after 8h and the client reconnects via DPD.
+  ipsecConf = pkgs.writeText "ipad4-ipsec.conf" ''
+    # ikev1-policy: libreswan 5 drops IKEv1 by default; these conns are IKEv1
+    config setup
+      ikev1-policy=accept
 
+    conn ipad4-psk
+      keyexchange=ikev1
+      authby=secret
+      left=%defaultroute
+      # iOS 6 force-tunnels everything (proposes 0.0.0.0/0 regardless of any
+      # pushed split), so this conn must be a full tunnel or the client's
+      # non-tailnet packets die on the inbound xfrm policy check
+      leftsubnet=0.0.0.0/0
+      leftupdown=${updown}
+      right=%any
+      rightaddresspool=${vpnPoolIp}
+      leftxauthserver=yes
+      rightxauthclient=yes
+      leftmodecfgserver=yes
+      rightmodecfgclient=yes
+      modecfgpull=yes
+      xauthby=file
+      # full-tunnel conn: no split to push
+      cisco-unity=yes
+      modecfgdns=${gatewayDns}
+      fragmentation=yes
+      pfs=no
+      rekey=no
+      ikelifetime=8h
+      keylife=8h
+      # server-side DPD stays off (defaults are 0/off). In libreswan 5 a DPD
+      # hold is connection-instance-wide and uniqueids is ignored for
+      # xauthserver+authby=secret group-PSK clients, so a stale SA's DPD timer
+      # was killing the client's just-re-established tunnel on wake-up
+      # reconnects. iOS runs its own DPD/auto-retry anyway; unclean vanish
+      # leaves a stale SA that self-expires with the negotiated SA lifetime.
+      ike=aes256-sha2-modp2048,aes256-sha1-modp2048,aes128-sha1-modp2048,aes128-sha1-modp1536,3des-sha1-modp1536,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
+      esp=aes256-sha1,aes128-sha1,3des-sha1
+      auto=add
+
+    # xauthby=alwaysok is only acceptable with real machine auth (the cert):
+    # iOS always runs the XAUTH round even for cert connections, and there is
+    # no second secret to check here
+    conn ipad4-cert
+      keyexchange=ikev1
+      authby=rsasig
+      leftcert=ipad4-gateway
+      leftsendcert=always
+      left=%defaultroute
+      leftsubnet=${tailnetPrefix}
+      leftupdown=${updown}
+      right=%any
+      rightaddresspool=${vpnPoolIp}
+      leftxauthserver=yes
+      rightxauthclient=yes
+      leftmodecfgserver=yes
+      rightmodecfgclient=yes
+      modecfgpull=yes
+      xauthby=alwaysok
+      cisco-unity=yes
+      cisco-split=yes
+      modecfgdns=${gatewayDns}
+      fragmentation=yes
+      pfs=no
+      rekey=no
+      ikelifetime=8h
+      keylife=8h
+
+      ike=aes256-sha2-modp2048,aes256-sha1-modp2048,aes128-sha1-modp2048,aes128-sha1-modp1536,3des-sha1-modp1536,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
+      esp=aes256-sha1,aes128-sha1,3des-sha1
+      auto=add
+  '';
+  # libreswan compiles out DH2/modp1024 by default, but iOS 6 only negotiates
+  # DH2 (confirmed from live connect logs), so a USE_DH2 rebuild is required.
+  # 26.11's libreswan 5.4.x can't do that build: upstream missed the KEM->KE
+  # rename inside the USE_DH2 block, and master deleted DH2 (and made the
+  # USE_DH2 knob a hard make error) for 5.5+ - libreswan 9408ac6a34. So this
+  # pins the nixos-26.05 branch's libreswan 5.3.x instead, which predates the
+  # rename, still builds with USE_DH2=true, and keeps getting libreswan
+  # security backports. Revisit when 26.05 goes EOL (revert-patch or freeze).
+  libreswan = (import inputs.nixpkgs-2605 { inherit system; }).libreswan.overrideAttrs (old: {
+    makeFlags = old.makeFlags ++ [ "USE_DH2=true" ];
+  });
+  profileIos10 = pkgs.replaceVars ./profile-ios10.mobileconfig.in {
+    SERVER_ADDRESS = publicIp;
+    BASE_DOMAIN = baseDomain;
+    DNS_SERVER = gatewayDns;
+  };
+  profileIos6 = pkgs.replaceVars ./profile.mobileconfig.in {
+    SERVER_ADDRESS = publicIp;
+    BASE_DOMAIN = baseDomain;
+    DNS_SERVER = gatewayDns;
+  };
+  profilesDir = "${runDir}/profiles";
+  # derived values
+  publicIp = xelib.dns.addr.ehrman;
+  runDir = "/run/ipad4-gateway";
+  secretName = "ipad4-gateway";
+  serverCertCn = "ipad4-gateway.${baseDomain}";
+  serverFqdn = app.domain;
+  # paths / names
+  stateDir = "/var/lib/ipad4-gateway";
+  # hardcoded tailnet prefix (matches headscale default; not parameterised because
+  # config.services.headscale.settings.ip_prefixes is freeform YAML)
+  tailnetPrefix = "100.64.0.0/10";
+  tailscaleContainer = "ipad4-gateway-tailscale";
+  tailscaleImage = "tailscale/tailscale:v1.98.4";
+  # libreswan updown hook: the exit-node routing (tailscale rule 5270 ->
+  # table 52 default via tailscale0) makes the xfrm outer route for
+  # server->client traffic point at tailscale0 (dropped by Mullvad), because
+  # skb marks don't survive into the encapsulated packet's route lookup.
+  # Routing the SA peer's public IP into the main table via a pre-5270 rule
+  # guarantees the outer ESP/IKE replies always egress eth0.
+  updown = pkgs.writeShellScript "ipad4-ipsec-updown" ''
+    case "$PLUTO_VERB" in
+      up-client | route-client)
+        ip rule show | grep -qF "to $PLUTO_PEER lookup main" \
+          || ip rule add to "$PLUTO_PEER" lookup main priority 5195
+        ;;
+      down-client | unroute-client)
+        ip rule del to "$PLUTO_PEER" lookup main priority 5195 2>/dev/null || true
+        ;;
+    esac
+  '';
+  vpnContainer = "ipad4-gateway-vpn";
   vpnImage = pkgs.dockerTools.buildImage {
     name = "ipad4-gateway-vpn";
     tag = "latest";
@@ -433,6 +418,7 @@ let
     };
     config.Entrypoint = [ "${entrypoint}" ];
   };
+  vpnPoolIp = "10.60.0.1";
 in
 {
   virtualisation.oci-containers.containers = {

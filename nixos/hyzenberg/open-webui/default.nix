@@ -1,13 +1,5 @@
 { config, xelib, ... }:
 let
-  app = config.apps.open-webui;
-
-  mkConfig = prefix_id: model_ids: {
-    enable = true;
-    inherit model_ids prefix_id;
-    connection_type = "external";
-  };
-
   #TODO: add mtp
   MAIN_MODEL = "gemma4:26b-a4b-it-qat";
   OTHER_MODELS = [
@@ -16,6 +8,12 @@ let
     "qwen3.6:35b-a3b-q4_K_M"
   ];
   TASK_MODEL = "qwen3:0.6b";
+  app = config.apps.open-webui;
+  mkConfig = prefix_id: model_ids: {
+    enable = true;
+    inherit model_ids prefix_id;
+    connection_type = "external";
+  };
 in
 {
   apps.open-webui = {

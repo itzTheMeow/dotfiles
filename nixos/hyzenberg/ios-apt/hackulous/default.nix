@@ -24,12 +24,26 @@
   ...
 }:
 let
-  subdomain = "apt-mirrors";
-  # reserved path under the mirror vhost: the mirror serves its own archived
-  # copy at /<name>, so the seed metadata lives here to avoid the collision
-  seedPath = "/__synthetic_hackulo.us";
+  # one nginx map entry per archived deb: request URI -> raw capture URL
+  debTargets = map (
+    {
+      file,
+      ts,
+      ...
+    }:
+    "    ${seedPath}/${file} https://web.archive.org/web/${ts}id_/http://cydia.hackulo.us/${file};"
+  ) deblist;
   deblist = builtins.fromJSON (builtins.readFile ./deblist.json);
-
+  nginxDebMap = lib.concatStringsSep "\n" (
+    [
+      "map $uri $hackulous_deb_target {"
+      "    default \"\";"
+    ]
+    ++ debTargets
+    ++ [
+      "}"
+    ]
+  );
   release = pkgs.writeText "hackulous-Release" ''
     Origin: hackulo.us (archived)
     Label: hackulo.us (archived)
@@ -41,34 +55,16 @@ let
     Architectures: iphoneos-arm
     Description: Reconstructed apt metadata for the archived cydia.hackulo.us package set; package files redirect to their Wayback Machine captures.
   '';
-
   seed = pkgs.runCommand "hackulous-synthetic-repo" { } ''
     mkdir -p $out
     cp ${release} $out/Release
     cp ${./Packages} $out/Packages
     ${pkgs.gzip}/bin/gzip -9n -c ${./Packages} > $out/Packages.gz
   '';
-
-  # one nginx map entry per archived deb: request URI -> raw capture URL
-  debTargets = map (
-    {
-      file,
-      ts,
-      ...
-    }:
-    "    ${seedPath}/${file} https://web.archive.org/web/${ts}id_/http://cydia.hackulo.us/${file};"
-  ) deblist;
-
-  nginxDebMap = lib.concatStringsSep "\n" (
-    [
-      "map $uri $hackulous_deb_target {"
-      "    default \"\";"
-    ]
-    ++ debTargets
-    ++ [
-      "}"
-    ]
-  );
+  # reserved path under the mirror vhost: the mirror serves its own archived
+  # copy at /<name>, so the seed metadata lives here to avoid the collision
+  seedPath = "/__synthetic_hackulo.us";
+  subdomain = "apt-mirrors";
 in
 {
   # the redirect targets must be resolvable at http level, before vhost

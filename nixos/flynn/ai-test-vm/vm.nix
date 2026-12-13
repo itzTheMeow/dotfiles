@@ -27,12 +27,11 @@
 }:
 let
   inherit (pkgs) lib;
-
-  # systemd derives .mount unit names from the escaped path: "/" becomes "-"
-  # and the leading separator is dropped, so /home/xela/workspace becomes
-  # home-xela-workspace.mount
-  guestMountUnit = lib.removePrefix "-" (lib.replaceStrings [ "/" ] [ "-" ] guestWorkspace);
-
+  baseImage = pkgs.fetchurl {
+    name = "debian-13-generic-amd64";
+    url = baseImageUrl;
+    hash = baseImageHash;
+  };
   cloudInit = import ./cloud-init.nix {
     inherit
       guestWorkspace
@@ -42,43 +41,16 @@ let
     mountUnit = guestMountUnit;
     authorizedKey = sshPubKey;
   };
-
-  baseImage = pkgs.fetchurl {
-    name = "debian-13-generic-amd64";
-    url = baseImageUrl;
-    hash = baseImageHash;
-  };
-
-  # throwaway key baked into the base image: the VM is only ever reachable on
-  # 127.0.0.1 and is discarded after every session, so it protects nothing
-  sshKey = pkgs.runCommand "ai-test-vm-ssh-key" { nativeBuildInputs = [ pkgs.openssh ]; } ''
-    mkdir -p "$out"
-    ssh-keygen -q -t ed25519 -N "" -C xela@debian -f "$out/id_ed25519"
-    chmod 0600 "$out/id_ed25519"
-  '';
-
-  sshPubKey = builtins.readFile "${sshKey}/id_ed25519.pub";
-
-  userData = pkgs.writeText "ai-test-vm-user-data" (
-    "#cloud-config\n" + builtins.toJSON cloudInit.userData
-  );
-  metaData = pkgs.writeText "ai-test-vm-meta-data" (builtins.toJSON cloudInit.metaData);
-
-  seedIso = pkgs.runCommand "ai-test-vm-seed.iso" { nativeBuildInputs = [ pkgs.libisoburn ]; } ''
-    mkdir -p "$out" "$TMPDIR/seed"
-    install -m 0644 ${userData} "$TMPDIR/seed/user-data"
-    install -m 0644 ${metaData} "$TMPDIR/seed/meta-data"
-    # cloud-init looks for an ISO9660 volume labelled "cidata"
-    ${pkgs.libisoburn}/bin/xorriso -as mkisofs -quiet -o "$out/seed.iso" \
-      -volid cidata -rock -joliet "$TMPDIR/seed" >/dev/null
-  '';
-
   # changing the guest image, the seed (cloud-init) or the disk size has to
   # produce a new base image, everything else is a per-session overlay
   configHash = builtins.substring 0 12 (
     builtins.hashString "sha256" "${baseImage} ${seedIso} ${diskSize}"
   );
-
+  # systemd derives .mount unit names from the escaped path: "/" becomes "-"
+  # and the leading separator is dropped, so /home/xela/workspace becomes
+  # home-xela-workspace.mount
+  guestMountUnit = lib.removePrefix "-" (lib.replaceStrings [ "/" ] [ "-" ] guestWorkspace);
+  metaData = pkgs.writeText "ai-test-vm-meta-data" (builtins.toJSON cloudInit.metaData);
   script = pkgs.writeShellApplication {
     name = "ai-test-vm";
     runtimeInputs = [
@@ -520,6 +492,25 @@ let
       esac
     '';
   };
+  seedIso = pkgs.runCommand "ai-test-vm-seed.iso" { nativeBuildInputs = [ pkgs.libisoburn ]; } ''
+    mkdir -p "$out" "$TMPDIR/seed"
+    install -m 0644 ${userData} "$TMPDIR/seed/user-data"
+    install -m 0644 ${metaData} "$TMPDIR/seed/meta-data"
+    # cloud-init looks for an ISO9660 volume labelled "cidata"
+    ${pkgs.libisoburn}/bin/xorriso -as mkisofs -quiet -o "$out/seed.iso" \
+      -volid cidata -rock -joliet "$TMPDIR/seed" >/dev/null
+  '';
+  # throwaway key baked into the base image: the VM is only ever reachable on
+  # 127.0.0.1 and is discarded after every session, so it protects nothing
+  sshKey = pkgs.runCommand "ai-test-vm-ssh-key" { nativeBuildInputs = [ pkgs.openssh ]; } ''
+    mkdir -p "$out"
+    ssh-keygen -q -t ed25519 -N "" -C xela@debian -f "$out/id_ed25519"
+    chmod 0600 "$out/id_ed25519"
+  '';
+  sshPubKey = builtins.readFile "${sshKey}/id_ed25519.pub";
+  userData = pkgs.writeText "ai-test-vm-user-data" (
+    "#cloud-config\n" + builtins.toJSON cloudInit.userData
+  );
 in
 {
   inherit

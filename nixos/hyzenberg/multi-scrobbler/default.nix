@@ -5,33 +5,16 @@
   ...
 }:
 let
-  dataDir = "/var/lib/multi-scrobbler";
-  uid = "65532";
-  plex = config.apps.plex;
-  flynn = xelib.hosts.flynn;
-
-  # patch discord utils ts
-  msSrc = pkgs.fetchFromGitHub {
-    owner = "FoxxMD";
-    repo = "multi-scrobbler";
-    rev = "93cd9b4286598113bae0a7842b8db66c3d655b2d"; # 0.21.4
-    hash = "sha256-w/S+gzowl8vaDpIWD5AY7ZwxXFHo9ezG0nS1rFNE1jk=";
-  };
-  # absolutize relative art URLs so Discord can resolve MS's own art endpoint
-  patchedDiscordUtils = pkgs.runCommand "DiscordUtils.ts" { } ''
-    cp ${msSrc}/src/backend/common/vendor/discord/DiscordUtils.ts $out
-    patch "$out" < ${./discord-art-url.patch}
-  '';
-
-  applicationId = "1577934237959458867";
-  _meow = "ALEXMEOW4560";
   _brayden = "Brayden Baker";
+  _meow = "ALEXMEOW4560";
+  applicationId = "1577934237959458867";
+  dataDir = "/var/lib/multi-scrobbler";
+  flynn = xelib.hosts.flynn;
   matchUser = u: {
     type = "match";
     user = [ u ];
     onFailureAction = "discard";
   };
-
   msConfig = (pkgs.formats.json { }).generate "multi-scrobbler-config.json" {
     sources = [
       {
@@ -104,6 +87,20 @@ let
       }
     ];
   };
+  # patch discord utils ts
+  msSrc = pkgs.fetchFromGitHub {
+    owner = "FoxxMD";
+    repo = "multi-scrobbler";
+    rev = "93cd9b4286598113bae0a7842b8db66c3d655b2d"; # 0.21.4
+    hash = "sha256-w/S+gzowl8vaDpIWD5AY7ZwxXFHo9ezG0nS1rFNE1jk=";
+  };
+  # absolutize relative art URLs so Discord can resolve MS's own art endpoint
+  patchedDiscordUtils = pkgs.runCommand "DiscordUtils.ts" { } ''
+    cp ${msSrc}/src/backend/common/vendor/discord/DiscordUtils.ts $out
+    patch "$out" < ${./discord-art-url.patch}
+  '';
+  plex = config.apps.plex;
+  uid = "65532";
 in
 {
   virtualisation.oci-containers.containers.multi-scrobbler = {

@@ -7,6 +7,19 @@
   ...
 }:
 let
+  codeHostNames = builtins.attrNames codeHosts;
+  codeHosts = {
+    "github.com" = [
+      config.sops.groupPaths.git_ssh.github_auth
+      config.sops.groupPaths.git_ssh.github_signing
+    ];
+  }
+  // lib.optionalAttrs (xelib.apps ? forgejo) {
+    ${xelib.apps.forgejo.domain} = [
+      config.sops.groupPaths.git_ssh.forgejo
+      config.sops.groupPaths.git_ssh.github_signing
+    ];
+  };
   gitSecrets = {
     sops.groups.git_ssh = {
       github_auth = {
@@ -30,22 +43,25 @@ let
       };
     };
   };
-
-  codeHosts = {
-    "github.com" = [
-      config.sops.groupPaths.git_ssh.github_auth
-      config.sops.groupPaths.git_ssh.github_signing
-    ];
-  }
-  // lib.optionalAttrs (xelib.apps ? forgejo) {
-    ${xelib.apps.forgejo.domain} = [
-      config.sops.groupPaths.git_ssh.forgejo
-      config.sops.groupPaths.git_ssh.github_signing
-    ];
-  };
-
-  codeHostNames = builtins.attrNames codeHosts;
-
+  knownHosts = lib.concatMapAttrs (
+    name:
+    { hostNames, keys }:
+    lib.listToAttrs (
+      map (
+        key:
+        lib.nameValuePair "${name}-${lib.head (lib.splitString " " key)}" {
+          inherit hostNames;
+          publicKey = key;
+        }
+      ) keys
+    )
+  ) sshHostKeys;
+  # user-level known_hosts
+  knownHostsText = lib.concatStrings (
+    lib.concatMap (
+      { hostNames, keys }: map (key: "${lib.concatStringsSep "," hostNames} ${key}\n") keys
+    ) (lib.attrValues sshHostKeys)
+  );
   # code host ssh keys
   sshHostKeys = {
     github = {
@@ -63,27 +79,6 @@ let
       ];
     };
   };
-
-  knownHosts = lib.concatMapAttrs (
-    name:
-    { hostNames, keys }:
-    lib.listToAttrs (
-      map (
-        key:
-        lib.nameValuePair "${name}-${lib.head (lib.splitString " " key)}" {
-          inherit hostNames;
-          publicKey = key;
-        }
-      ) keys
-    )
-  ) sshHostKeys;
-
-  # user-level known_hosts
-  knownHostsText = lib.concatStrings (
-    lib.concatMap (
-      { hostNames, keys }: map (key: "${lib.concatStringsSep "," hostNames} ${key}\n") keys
-    ) (lib.attrValues sshHostKeys)
-  );
 in
 {
   config = lib.mkMerge [

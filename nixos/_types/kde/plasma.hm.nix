@@ -1,13 +1,7 @@
 { xelib, ... }:
 let
-  catFlavor = xelib.toTitleCase xelib.globals.catppuccin.flavor;
   catAccent = xelib.toTitleCase xelib.globals.catppuccin.accent;
-
-  systemFont = {
-    family = xelib.globals.fonts.system.name;
-    pointSize = xelib.globals.fonts.system.size;
-  };
-
+  catFlavor = xelib.toTitleCase xelib.globals.catppuccin.flavor;
   # shorthand to create a remote view for a specific defined host
   mkHostRemoteView =
     name:
@@ -15,6 +9,10 @@ let
       host = xelib.hosts.${name};
     in
     xelib.mkRemoteView (xelib.toTitleCase name) "fish://${host.username}@${host.ip}:${toString host.ports.ssh}/home/${host.username}";
+  systemFont = {
+    family = xelib.globals.fonts.system.name;
+    pointSize = xelib.globals.fonts.system.size;
+  };
 
 in
 {

@@ -1,7 +1,6 @@
 { host, ... }:
 let
   accent = host.accent or "blue";
-
   # printed to the left of the modules
   logo = ''
     \    /\
@@ -9,19 +8,6 @@ let
     (  /  )
      \(__)|
   '';
-
-  # small configs fastfetch shells out to for the colored title + OS line
-  titleConfig = {
-    logo.type = "none";
-    modules = [
-      {
-        type = "title";
-        key = " ";
-        format = "{user-name-colored}{at-symbol-colored}{host-name-colored}";
-      }
-    ];
-  };
-
   osConfig = {
     logo.type = "none";
     modules = [
@@ -33,7 +19,6 @@ let
       }
     ];
   };
-
   settings = {
     logo = {
       source = "~/.config/fastfetch/logo.txt";
@@ -106,6 +91,17 @@ let
         outputColor = "dim_white";
       }
       "break"
+    ];
+  };
+  # small configs fastfetch shells out to for the colored title + OS line
+  titleConfig = {
+    logo.type = "none";
+    modules = [
+      {
+        type = "title";
+        key = " ";
+        format = "{user-name-colored}{at-symbol-colored}{host-name-colored}";
+      }
     ];
   };
 in

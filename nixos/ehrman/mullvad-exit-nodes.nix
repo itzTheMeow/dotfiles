@@ -7,28 +7,25 @@
   ...
 }:
 let
-  envDir = "/run/mullvad-exit";
-  configDir = "/var/lib/mullvad-exit";
   MTU = "1420";
-
+  configDir = "/var/lib/mullvad-exit";
+  envDir = "/run/mullvad-exit";
+  exitNodeNames = map (n: n.name) xelib.exitNodes;
   mkGluetunContainer = name: "mullvad-exit-gluetun-${name}";
-  mkTailscaleContainer = name: "mullvad-exit-tailscale-${name}";
-  mkSocks5Container = name: "mullvad-exit-socks5-${name}";
-
   mkMullvadExitNode =
     cfg:
     let
       basePorts = config.apps.mullvad-exit-nodes.details.basePorts;
-      gluetunContainer = mkGluetunContainer cfg.name;
-      tailscaleContainer = mkTailscaleContainer cfg.name;
-      socks5Container = mkSocks5Container cfg.name;
-      tailscalePort = basePorts.tailscale + cfg.index;
-      stunPort = basePorts.stun + cfg.index;
       extraOptions = [
         "--sysctl=net.ipv4.ip_forward=1"
         "--sysctl=net.ipv6.conf.all.forwarding=1"
         "--sysctl=net.ipv6.conf.all.disable_ipv6=0"
       ];
+      gluetunContainer = mkGluetunContainer cfg.name;
+      socks5Container = mkSocks5Container cfg.name;
+      stunPort = basePorts.stun + cfg.index;
+      tailscaleContainer = mkTailscaleContainer cfg.name;
+      tailscalePort = basePorts.tailscale + cfg.index;
     in
     {
       virtualisation.oci-containers.containers = {
@@ -208,9 +205,8 @@ let
         WIREGUARD_PRIVATE_KEY = "op://Private/marehbn7mhvixiywnnggztiosm/${cfg.name}/Private Key";
       };
     };
-
-  exitNodeNames = map (n: n.name) xelib.exitNodes;
-
+  mkSocks5Container = name: "mullvad-exit-socks5-${name}";
+  mkTailscaleContainer = name: "mullvad-exit-tailscale-${name}";
   restartMullvadExitNode = pkgs.writeShellScriptBin "restart-mullvad-exit-node" ''
     set -euo pipefail
 

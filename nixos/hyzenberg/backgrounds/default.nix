@@ -6,18 +6,15 @@
 }:
 let
   app = config.apps.backgrounds;
-  server = pkgs.callPackage ./package.nix { };
-
+  configFile = (pkgs.formats.json { }).generate "backgrounds.json" {
+    inherit refreshSeconds urls;
+  };
   refreshSeconds = 4 * 60 * 60; # reshuffle every 4 hours
-
+  server = pkgs.callPackage ./package.nix { };
   # one url per line, ignoring blank lines and # comments
   urls = builtins.filter (line: line != "" && !(lib.hasPrefix "#" line)) (
     map lib.trim (lib.splitString "\n" (builtins.readFile ./urls.txt))
   );
-
-  configFile = (pkgs.formats.json { }).generate "backgrounds.json" {
-    inherit refreshSeconds urls;
-  };
 in
 {
   apps.backgrounds = {

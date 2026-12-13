@@ -7,8 +7,6 @@ final: prev: {
       wineWow64Packages,
     }:
     let
-      wine = wineWow64Packages.staging;
-
       dotnetVersion = "6.0.36";
       dotnetcore6 = fetchurl {
         url = "https://builds.dotnet.microsoft.com/dotnet/Runtime/${dotnetVersion}/dotnet-runtime-${dotnetVersion}-win-x64.zip";
@@ -18,6 +16,7 @@ final: prev: {
         url = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/${dotnetVersion}/windowsdesktop-runtime-${dotnetVersion}-win-x64.zip";
         sha256 = "sha256-AlhOMTaovTws1N5lTgxTmBtzln+pmO0zHV/o51uDXAk=";
       };
+      wine = wineWow64Packages.staging;
     in
     stdenv.mkDerivation {
       name = "xela-wine-prefix";

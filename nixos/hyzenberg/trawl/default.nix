@@ -6,13 +6,12 @@
 }:
 let
   app = config.apps.trawl;
-
-  socks5BasePort = xelib.apps.mullvad-exit-nodes.details.basePorts.socks5;
   proxyPool = lib.concatStringsSep "," (
     map (
       node: "socks5://${xelib.hosts.ehrman.ip}:${toString (socks5BasePort + node.index)}"
     ) xelib.exitNodes
   );
+  socks5BasePort = xelib.apps.mullvad-exit-nodes.details.basePorts.socks5;
 in
 {
   apps.trawl = {

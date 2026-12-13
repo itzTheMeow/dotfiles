@@ -2,10 +2,24 @@
 
 let
   inherit (lib) mkOption types;
+  # flatten to a list of { group, fieldName, value, extra }
+  allGroupEntries = lib.concatMap (
+    group:
+    let
+      fields = cfg.groups.${group};
+    in
+    map (
+      fieldName:
+      let
+        n = normalizeField fields.${fieldName};
+      in
+      {
+        inherit fieldName group;
+        inherit (n) extra value;
+      }
+    ) (builtins.attrNames fields)
+  ) groupNames;
   cfg = config.sops;
-
-  # env files are a whole secret file with the keys in
-  envFiles = builtins.attrNames cfg.envFiles;
   envFileOpSecrets = builtins.listToAttrs (
     map (n: {
       name = n;
@@ -25,9 +39,28 @@ let
       };
     }) envFiles
   );
-
+  # env files are a whole secret file with the keys in
+  envFiles = builtins.attrNames cfg.envFiles;
+  # groups
+  groupNames = builtins.attrNames cfg.groups;
+  groupOpSecrets = builtins.listToAttrs (
+    map (group: {
+      name = group;
+      value.keys = lib.mapAttrs (_: field: (normalizeField field).value) cfg.groups.${group};
+    }) groupNames
+  );
   # create full secret name based on group/field
   groupSecretName = e: "${e.group}-${e.fieldName}";
+  groupSecrets = builtins.listToAttrs (
+    map (e: {
+      # construct sops secrets
+      name = groupSecretName e;
+      value = e.extra // {
+        sopsFile = config.sops.opSecrets.${e.group}.fullPath;
+        key = e.fieldName;
+      };
+    }) allGroupEntries
+  );
   # normalize a field to the proper value/extra format
   normalizeField =
     field:
@@ -41,43 +74,6 @@ let
         value = field.value;
         extra = removeAttrs field [ "value" ];
       };
-
-  # groups
-  groupNames = builtins.attrNames cfg.groups;
-  # flatten to a list of { group, fieldName, value, extra }
-  allGroupEntries = lib.concatMap (
-    group:
-    let
-      fields = cfg.groups.${group};
-    in
-    map (
-      fieldName:
-      let
-        n = normalizeField fields.${fieldName};
-      in
-      {
-        inherit fieldName group;
-        inherit (n) extra value;
-      }
-    ) (builtins.attrNames fields)
-  ) groupNames;
-
-  groupOpSecrets = builtins.listToAttrs (
-    map (group: {
-      name = group;
-      value.keys = lib.mapAttrs (_: field: (normalizeField field).value) cfg.groups.${group};
-    }) groupNames
-  );
-  groupSecrets = builtins.listToAttrs (
-    map (e: {
-      # construct sops secrets
-      name = groupSecretName e;
-      value = e.extra // {
-        sopsFile = config.sops.opSecrets.${e.group}.fullPath;
-        key = e.fieldName;
-      };
-    }) allGroupEntries
-  );
 in
 {
   options.sops = {

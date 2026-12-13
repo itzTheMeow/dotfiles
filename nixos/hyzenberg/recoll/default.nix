@@ -8,31 +8,7 @@
 }:
 let
   app = config.apps.recoll;
-  tmpDir = "/var/lib/downloads-archive";
-  mountPoint = "/mnt/rustic-downloads";
-  indexDir = "/var/lib/recoll";
   confDir = "/etc/recoll";
-  mountUnit = "rustic-mount-downloads.service";
-  indexUnit = "recoll-index.service";
-
-  # env exports mirroring _features/rustic so rustic/rclone/ntfy work off
-  # of the user config
-  home = "/home/${host.username}";
-  serviceEnv = [
-    "HOME=${home}"
-    "PATH=${home}/.nix-profile/bin:${
-      lib.makeBinPath [
-        pkgs.rclone
-        pkgs.rustic
-        pkgs.fuse3
-      ]
-    }:/run/current-system/sw/bin"
-    "RCLONE_CONFIG=${home}/.config/rclone/rclone.conf"
-    "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
-    "NTFY_TAGS=${hostname}"
-    "RECOLL_CONFDIR=${confDir}"
-  ];
-
   # recoll shells out to these for text extraction; the rcl*.* uncompress
   # handlers (bare .gz/.xz/.bz2/.zst files) need their decompressors, which
   # recoll-nox does not ship
@@ -55,26 +31,11 @@ let
     pkgs.libreoffice
     pkgs.exiftool
   ];
-
-  # python modules some execm filters import (rclrar/rcl7z/rclics fail
-  # otherwise and break the filter pipe, flooding recollindex with
-  # "Broken pipe"/"next_document error" spam); passed via PYTHONPATH on the
-  # recoll-index unit. rarfile shells out to unrar (preferred backend,
-  # full RAR3/5 support)
-  recollPython = pkgs.python3.withPackages (
-    p: with p; [
-      rarfile
-      py7zr
-      icalendar
-      vobject
-    ]
-  );
-
-  unmount = pkgs.writeShellScript "rustic-downloads-unmount" ''
-    fusermount3 -uz "${mountPoint}" || umount -l "${mountPoint}" || true
-    exit 0
-  '';
-
+  # env exports mirroring _features/rustic so rustic/rclone/ntfy work off
+  # of the user config
+  home = "/home/${host.username}";
+  indexDir = "/var/lib/recoll";
+  indexUnit = "recoll-index.service";
   # monthly archive flow:
   #   1. move this month's files off pcloud into the staging dir (race-safe:
   #      rclone lists the source once at start, so files added mid-run stay
@@ -144,6 +105,40 @@ let
 
     ${pkgs.ntfy-sh}/bin/ntfy publish -t "Archive Indexed (downloads)" \
       "Recoll index updated with the latest Downloads snapshot"
+  '';
+  mountPoint = "/mnt/rustic-downloads";
+  mountUnit = "rustic-mount-downloads.service";
+  # python modules some execm filters import (rclrar/rcl7z/rclics fail
+  # otherwise and break the filter pipe, flooding recollindex with
+  # "Broken pipe"/"next_document error" spam); passed via PYTHONPATH on the
+  # recoll-index unit. rarfile shells out to unrar (preferred backend,
+  # full RAR3/5 support)
+  recollPython = pkgs.python3.withPackages (
+    p: with p; [
+      rarfile
+      py7zr
+      icalendar
+      vobject
+    ]
+  );
+  serviceEnv = [
+    "HOME=${home}"
+    "PATH=${home}/.nix-profile/bin:${
+      lib.makeBinPath [
+        pkgs.rclone
+        pkgs.rustic
+        pkgs.fuse3
+      ]
+    }:/run/current-system/sw/bin"
+    "RCLONE_CONFIG=${home}/.config/rclone/rclone.conf"
+    "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
+    "NTFY_TAGS=${hostname}"
+    "RECOLL_CONFDIR=${confDir}"
+  ];
+  tmpDir = "/var/lib/downloads-archive";
+  unmount = pkgs.writeShellScript "rustic-downloads-unmount" ''
+    fusermount3 -uz "${mountPoint}" || umount -l "${mountPoint}" || true
+    exit 0
   '';
 in
 {

@@ -81,51 +81,12 @@ let
       "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSEhvxJ6MLlRISR/56g/u1hrzO6rI2k5m5Oze9EgR1NRXVZC4naGPbmuP/OFxM1CfdKI58XfKKMo+DA1USslfE="
     ];
   };
-
-  # one knownHosts entry per key type
-  mkKnownHostEntries =
-    m:
-    map (
-      key:
-      lib.nameValuePair "${xelib.sshKeyName m.name}-${lib.head (lib.splitString " " key)}" {
-        inherit (m) hostNames;
-        publicKey = key;
-      }
-    ) m.hostKeys;
-
   # user-level known_hosts copy, needed for FHS-wrapped apps
   knownHostsText = lib.concatStrings (
     lib.concatMap (m: map (key: "${lib.concatStringsSep "," m.hostNames} ${key}\n") m.hostKeys) (
       lib.filter (m: m.hostKeys != [ ]) machines
     )
   );
-
-  mkHostSSHItem =
-    id: opts:
-    let
-      hk = hostKeys.${id} or { };
-      ip = xelib.hosts.${id}.ip;
-      sshPort = xelib.hosts.${id}.ports.ssh or 22;
-    in
-    {
-      name = opts.name or (xelib.toTitleCase id);
-      host = ip;
-      args = "${xelib.hosts.${id}.username}@${ip}";
-      inherit (xelib.hosts.${id}) publicKey;
-      # entries are looked up as "[host]:port" for non-default ports
-      hostNames = [
-        ip
-      ]
-      ++ lib.optional (sshPort != 22) "[${ip}]:${toString sshPort}"
-      ++ hk.extraHostNames or [ ];
-      hostKeys = hk.keys or [ ];
-      extraOptions = {
-        Port = xelib.hosts.${id}.ports.ssh;
-        ForwardAgent = true;
-      }
-      // (opts.extraOptions or { });
-    };
-
   machines = [
     (mkHostSSHItem "pete" { })
     (mkHostSSHItem "hyzenberg" { })
@@ -151,6 +112,41 @@ let
   ]
   # machines from satellite dotfiles repos (nvstly), defined in its hosts.nix
   ++ map (id: mkHostSSHItem id { }) (builtins.attrNames xelib.externalHosts);
+  mkHostSSHItem =
+    id: opts:
+    let
+      hk = hostKeys.${id} or { };
+      ip = xelib.hosts.${id}.ip;
+      sshPort = xelib.hosts.${id}.ports.ssh or 22;
+    in
+    {
+      name = opts.name or (xelib.toTitleCase id);
+      host = ip;
+      args = "${xelib.hosts.${id}.username}@${ip}";
+      inherit (xelib.hosts.${id}) publicKey;
+      # entries are looked up as "[host]:port" for non-default ports
+      hostNames = [
+        ip
+      ]
+      ++ lib.optional (sshPort != 22) "[${ip}]:${toString sshPort}"
+      ++ hk.extraHostNames or [ ];
+      hostKeys = hk.keys or [ ];
+      extraOptions = {
+        Port = xelib.hosts.${id}.ports.ssh;
+        ForwardAgent = true;
+      }
+      // (opts.extraOptions or { });
+    };
+  # one knownHosts entry per key type
+  mkKnownHostEntries =
+    m:
+    map (
+      key:
+      lib.nameValuePair "${xelib.sshKeyName m.name}-${lib.head (lib.splitString " " key)}" {
+        inherit (m) hostNames;
+        publicKey = key;
+      }
+    ) m.hostKeys;
 in
 lib.mkMerge [
   (xelib.mkSSHSecrets machines)

@@ -11,79 +11,6 @@ with lib;
 
 let
   cfg = config.services.nsd;
-
-  username = "nsd";
-  stateDir = "/var/lib/nsd";
-  pidFile = stateDir + "/var/nsd.pid";
-
-  # build nsd with the options needed for the given config
-  nsdPkg = pkgs.nsd.override {
-    bind8Stats = cfg.bind8Stats;
-    ipv6 = cfg.ipv6;
-    ratelimit = cfg.ratelimit.enable;
-    rootServer = cfg.rootServer;
-    zoneStats = length (collect (x: (x.zoneStats or null) != null) cfg.zones) > 0;
-  };
-
-  mkZoneFileName = name: if name == "." then "root" else name;
-
-  # replaces include: directives for keys with fake keys for nsd-checkconf
-  injectFakeKeys =
-    keys:
-    concatStrings (
-      mapAttrsToList (keyName: keyOptions: ''
-        fakeKey="$(${pkgs.bind}/bin/tsig-keygen -a ${
-          escapeShellArgs [
-            keyOptions.algorithm
-            keyName
-          ]
-        } | grep -oP "\s*secret \"\K.*(?=\";)")"
-        sed "s@^\s*include:\s*\"${stateDir}/private/${keyName}\"\$@secret: $fakeKey@" -i $out/nsd.conf
-      '') keys
-    );
-
-  nsdEnv = pkgs.buildEnv {
-    name = "nsd-env";
-
-    paths = [ configFile ] ++ mapAttrsToList (name: zone: writeZoneData name zone.data) zoneConfigs;
-
-    postBuild = ''
-      echo "checking zone files"
-      cd $out/zones
-
-      for zoneFile in *; do
-        echo "|- checking zone '$out/zones/$zoneFile'"
-        ${nsdPkg}/sbin/nsd-checkzone "$zoneFile" "$zoneFile" || {
-          if grep -q \\\\\\$ "$zoneFile"; then
-            echo zone "$zoneFile" contains escaped dollar signs \\\$
-            echo Escaping them is not needed any more. Please make sure \
-                 to unescape them where they prefix a variable name.
-          fi
-
-          exit 1
-        }
-      done
-
-      echo "checking configuration file"
-      # Save original config file including key references...
-      cp $out/nsd.conf{,.orig}
-      # ...inject mock keys into config
-      ${injectFakeKeys cfg.keys}
-      # ...do the checkconf
-      ${nsdPkg}/sbin/nsd-checkconf $out/nsd.conf
-      # ... and restore original config file.
-      mv $out/nsd.conf{.orig,}
-    '';
-  };
-
-  writeZoneData =
-    name: text:
-    pkgs.writeTextFile {
-      name = "nsd-zone-${mkZoneFileName name}";
-      inherit text;
-      destination = "/zones/${mkZoneFileName name}";
-    };
-
   # options are ordered alphanumerically by the nixos option name
   configFile = pkgs.writeTextDir "nsd.conf" ''
     server:
@@ -148,11 +75,31 @@ let
 
     ${cfg.extraConfig}
   '';
-
-  maybeString = prefix: x: optionalString (x != null) ''${prefix} "${x}"'';
-  maybeToString = prefix: x: optionalString (x != null) "${prefix} ${toString x}";
+  copyKeys = concatStrings (
+    mapAttrsToList (keyName: keyOptions: ''
+      secret=$(cat "${keyOptions.keyFile}")
+      dest="${stateDir}/private/${keyName}"
+      install -m 0400 -o "${username}" -g "${username}" <(echo "  secret: \"$secret\"") "$dest"
+    '') cfg.keys
+  );
+  dnssec = dnssecZones != { };
+  dnssecTools = oldpkgs.bind.override { enablePython = true; };
+  dnssecZones = (filterAttrs (n: v: if v ? dnssec then v.dnssec else false) zoneConfigs);
   forEach = pre: l: concatMapStrings (x: pre + x + "\n") l;
-
+  # replaces include: directives for keys with fake keys for nsd-checkconf
+  injectFakeKeys =
+    keys:
+    concatStrings (
+      mapAttrsToList (keyName: keyOptions: ''
+        fakeKey="$(${pkgs.bind}/bin/tsig-keygen -a ${
+          escapeShellArgs [
+            keyOptions.algorithm
+            keyName
+          ]
+        } | grep -oP "\s*secret \"\K.*(?=\";)")"
+        sed "s@^\s*include:\s*\"${stateDir}/private/${keyName}\"\$@secret: $fakeKey@" -i $out/nsd.conf
+      '') keys
+    );
   keyConfigFile = concatStrings (
     mapAttrsToList (keyName: keyOptions: ''
       key:
@@ -161,15 +108,111 @@ let
         include:   "${stateDir}/private/${keyName}"
     '') cfg.keys
   );
+  keyPolicy = types.submodule {
+    options = {
+      keySize = mkOption {
+        type = types.int;
+        description = "Key size in bits";
+      };
+      prePublish = mkOption {
+        type = types.str;
+        description = "How long in advance to publish new keys";
+      };
+      postPublish = mkOption {
+        type = types.str;
+        description = "How long after deactivation to keep a key in the zone";
+      };
+      rollPeriod = mkOption {
+        type = types.str;
+        description = "How frequently to change keys";
+      };
+    };
+  };
+  maybeString = prefix: x: optionalString (x != null) ''${prefix} "${x}"'';
+  maybeToString = prefix: x: optionalString (x != null) "${prefix} ${toString x}";
+  mkZoneFileName = name: if name == "." then "root" else name;
+  nsdEnv = pkgs.buildEnv {
+    name = "nsd-env";
 
-  copyKeys = concatStrings (
-    mapAttrsToList (keyName: keyOptions: ''
-      secret=$(cat "${keyOptions.keyFile}")
-      dest="${stateDir}/private/${keyName}"
-      install -m 0400 -o "${username}" -g "${username}" <(echo "  secret: \"$secret\"") "$dest"
-    '') cfg.keys
-  );
+    paths = [ configFile ] ++ mapAttrsToList (name: zone: writeZoneData name zone.data) zoneConfigs;
 
+    postBuild = ''
+      echo "checking zone files"
+      cd $out/zones
+
+      for zoneFile in *; do
+        echo "|- checking zone '$out/zones/$zoneFile'"
+        ${nsdPkg}/sbin/nsd-checkzone "$zoneFile" "$zoneFile" || {
+          if grep -q \\\\\\$ "$zoneFile"; then
+            echo zone "$zoneFile" contains escaped dollar signs \\\$
+            echo Escaping them is not needed any more. Please make sure \
+                 to unescape them where they prefix a variable name.
+          fi
+
+          exit 1
+        }
+      done
+
+      echo "checking configuration file"
+      # Save original config file including key references...
+      cp $out/nsd.conf{,.orig}
+      # ...inject mock keys into config
+      ${injectFakeKeys cfg.keys}
+      # ...do the checkconf
+      ${nsdPkg}/sbin/nsd-checkconf $out/nsd.conf
+      # ... and restore original config file.
+      mv $out/nsd.conf{.orig,}
+    '';
+  };
+  # build nsd with the options needed for the given config
+  nsdPkg = pkgs.nsd.override {
+    bind8Stats = cfg.bind8Stats;
+    ipv6 = cfg.ipv6;
+    ratelimit = cfg.ratelimit.enable;
+    rootServer = cfg.rootServer;
+    zoneStats = length (collect (x: (x.zoneStats or null) != null) cfg.zones) > 0;
+  };
+  # an older version of `bind` that supports DNSSEC
+  # https://github.com/NixOS/nixpkgs/issues/169442
+  # https://github.com/NixOS/nixpkgs/blob/4cfcbac24a1e0e57a6a5af28e12438137b93214c/pkgs/servers/dns/bind/default.nix
+  oldpkgs = import inputs.nixpkgs-bind916 { inherit system; };
+  pidFile = stateDir + "/var/nsd.pid";
+  policyFile =
+    name: policy:
+    pkgs.writeText "${name}.policy" ''
+      zone ${name} {
+        algorithm ${policy.algorithm};
+        key-size zsk ${toString policy.zsk.keySize};
+        key-size ksk ${toString policy.ksk.keySize};
+        keyttl ${policy.keyttl};
+        pre-publish zsk ${policy.zsk.prePublish};
+        pre-publish ksk ${policy.ksk.prePublish};
+        post-publish zsk ${policy.zsk.postPublish};
+        post-publish ksk ${policy.ksk.postPublish};
+        roll-period zsk ${policy.zsk.rollPeriod};
+        roll-period ksk ${policy.ksk.rollPeriod};
+        coverage ${policy.coverage};
+      };
+    '';
+  signZone = name: zone: ''
+    ${dnssecTools}/bin/dnssec-keymgr -g ${dnssecTools}/bin/dnssec-keygen -s ${dnssecTools}/bin/dnssec-settime -K ${stateDir}/dnssec -c ${policyFile name zone.dnssecPolicy} ${name}
+    ${dnssecTools}/bin/dnssec-signzone -S -K ${stateDir}/dnssec -o ${name} -O full -N date ${stateDir}/zones/${name}
+    ${nsdPkg}/sbin/nsd-checkzone ${name} ${stateDir}/zones/${name}.signed && mv -v ${stateDir}/zones/${name}.signed ${stateDir}/zones/${name}
+  '';
+  signZones = optionalString dnssec ''
+    install -m 0600 -o "${username}" -g "${username}" -d "${stateDir}/dnssec"
+
+    ${concatStrings (mapAttrsToList signZone dnssecZones)}
+  '';
+  stateDir = "/var/lib/nsd";
+  username = "nsd";
+  writeZoneData =
+    name: text:
+    pkgs.writeTextFile {
+      name = "nsd-zone-${mkZoneFileName name}";
+      inherit text;
+      destination = "/zones/${mkZoneFileName name}";
+    };
   # options are ordered alphanumerically by the nixos option name
   zoneConfigFile = name: zone: ''
     zone:
@@ -193,9 +236,7 @@ let
       notify-retry:                        ${toString zone.notifyRetry}
     ${forEach "  provide-xfr: " zone.provideXFR}
   '';
-
   zoneConfigs = zoneConfigs' { } "" { children = cfg.zones; };
-
   zoneConfigs' =
     parent: name: zone:
     if
@@ -211,7 +252,6 @@ let
           name: child: zoneConfigs' (parent // zone // { children = { }; }) name child
         ) zone.children
       );
-
   # options are ordered alphanumerically
   zoneOptions = types.submodule {
     options = {
@@ -468,65 +508,6 @@ let
       };
     };
   };
-
-  keyPolicy = types.submodule {
-    options = {
-      keySize = mkOption {
-        type = types.int;
-        description = "Key size in bits";
-      };
-      prePublish = mkOption {
-        type = types.str;
-        description = "How long in advance to publish new keys";
-      };
-      postPublish = mkOption {
-        type = types.str;
-        description = "How long after deactivation to keep a key in the zone";
-      };
-      rollPeriod = mkOption {
-        type = types.str;
-        description = "How frequently to change keys";
-      };
-    };
-  };
-
-  dnssecZones = (filterAttrs (n: v: if v ? dnssec then v.dnssec else false) zoneConfigs);
-
-  dnssec = dnssecZones != { };
-
-  # an older version of `bind` that supports DNSSEC
-  # https://github.com/NixOS/nixpkgs/issues/169442
-  # https://github.com/NixOS/nixpkgs/blob/4cfcbac24a1e0e57a6a5af28e12438137b93214c/pkgs/servers/dns/bind/default.nix
-  oldpkgs = import inputs.nixpkgs-bind916 { inherit system; };
-  dnssecTools = oldpkgs.bind.override { enablePython = true; };
-
-  signZones = optionalString dnssec ''
-    install -m 0600 -o "${username}" -g "${username}" -d "${stateDir}/dnssec"
-
-    ${concatStrings (mapAttrsToList signZone dnssecZones)}
-  '';
-  signZone = name: zone: ''
-    ${dnssecTools}/bin/dnssec-keymgr -g ${dnssecTools}/bin/dnssec-keygen -s ${dnssecTools}/bin/dnssec-settime -K ${stateDir}/dnssec -c ${policyFile name zone.dnssecPolicy} ${name}
-    ${dnssecTools}/bin/dnssec-signzone -S -K ${stateDir}/dnssec -o ${name} -O full -N date ${stateDir}/zones/${name}
-    ${nsdPkg}/sbin/nsd-checkzone ${name} ${stateDir}/zones/${name}.signed && mv -v ${stateDir}/zones/${name}.signed ${stateDir}/zones/${name}
-  '';
-  policyFile =
-    name: policy:
-    pkgs.writeText "${name}.policy" ''
-      zone ${name} {
-        algorithm ${policy.algorithm};
-        key-size zsk ${toString policy.zsk.keySize};
-        key-size ksk ${toString policy.ksk.keySize};
-        keyttl ${policy.keyttl};
-        pre-publish zsk ${policy.zsk.prePublish};
-        pre-publish ksk ${policy.ksk.prePublish};
-        post-publish zsk ${policy.zsk.postPublish};
-        post-publish ksk ${policy.ksk.postPublish};
-        roll-period zsk ${policy.zsk.rollPeriod};
-        roll-period ksk ${policy.ksk.rollPeriod};
-        coverage ${policy.coverage};
-      };
-    '';
 in
 {
   # options are ordered alphanumerically

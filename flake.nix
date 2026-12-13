@@ -95,8 +95,8 @@ rec {
   outputs =
     { self, ... }@inputs:
     let
-      nvstlyHosts = import (inputs.nvstly + "/hosts.nix");
       nvstlyApps = import (inputs.nvstly + "/apps.nix");
+      nvstlyHosts = import (inputs.nvstly + "/hosts.nix");
     in
     {
       # shared factory for other repos to consume
