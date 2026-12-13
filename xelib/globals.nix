@@ -1,23 +1,23 @@
 { pkgs, ... }:
 {
   catppuccin = {
-    flavor = "mocha";
     accent = "mauve";
+    flavor = "mocha";
   };
   cursors = {
     name = "Colloid-cursors";
-    size = 24;
     package = pkgs.colloid-cursors;
+    size = 24;
   };
   fonts = {
+    code = {
+      name = "CommitMono";
+      package = pkgs.commit-mono;
+    };
     system = {
       name = "Noto Sans";
       package = pkgs.noto-fonts;
       size = 10; # just the default for KDE so we use it everywhere
-    };
-    code = {
-      name = "CommitMono";
-      package = pkgs.commit-mono;
     };
     terminal = {
       name = "CaskaydiaMono Nerd Font Mono";
