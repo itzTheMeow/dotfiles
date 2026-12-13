@@ -9,10 +9,6 @@
     size = 24;
     package = pkgs.colloid-cursors;
   };
-  icons = {
-    name = "Papirus-Dark";
-    package = pkgs.papirus-icon-theme;
-  };
   fonts = {
     system = {
       name = "Noto Sans";
@@ -27,6 +23,10 @@
       name = "CaskaydiaMono Nerd Font Mono";
       package = pkgs.nerd-fonts.caskaydia-mono;
     };
+  };
+  icons = {
+    name = "Papirus-Dark";
+    package = pkgs.papirus-icon-theme;
   };
   # proxy IP ranges to trust
   trustedProxies = [
