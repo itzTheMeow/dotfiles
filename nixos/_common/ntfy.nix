@@ -20,8 +20,6 @@
   };
   sops.opSecrets.ntfy_cli = {
     format = "yaml";
-    keys = {
-      default-token = "op://Private/6hzhuyrsumkvp5cw4fymth4mqa/Access Tokens/${hostname}";
-    };
+    keys.default-token = "op://Private/6hzhuyrsumkvp5cw4fymth4mqa/Access Tokens/${hostname}";
   };
 }

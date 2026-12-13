@@ -44,9 +44,7 @@
         winDecStyles = [ "classic" ];
       })
     ]);
-  environment.sessionVariables = {
-    GTK_USE_PORTAL = "1";
-  };
+  environment.sessionVariables.GTK_USE_PORTAL = "1";
 
   home-manager.importUser = [
     ./plasma.hm.nix

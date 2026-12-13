@@ -40,9 +40,7 @@ let
           };
         };
       };
-      systemd.services.${name} = {
-        after = [ "tailscale-online.service" ];
-      };
+      systemd.services.${name}.after = [ "tailscale-online.service" ];
       # prowlarr doesnt create a user
       users.users.${name} = lib.mkIf (name != "prowlarr") {
         extraGroups = [

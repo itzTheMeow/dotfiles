@@ -62,9 +62,7 @@ in
       CapabilityBoundingSet = "";
     };
 
-    environment = {
-      PORT = app.portString;
-    };
+    environment.PORT = app.portString;
   };
 
   # redirect `www.` to root

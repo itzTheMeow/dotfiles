@@ -3,9 +3,7 @@ let
   app = config.apps.atuin-server;
 in
 {
-  apps.atuin-server = {
-    port = 46973;
-  };
+  apps.atuin-server.port = 46973;
 
   services.atuin = {
     enable = true;

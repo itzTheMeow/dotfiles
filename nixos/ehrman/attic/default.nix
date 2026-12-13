@@ -76,7 +76,5 @@ in
     '';
   };
 
-  sops.envFiles.attic = {
-    ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64 = "op://Private/kbmwv3qqjiufkdffc25svnfvd4/JWT Secret";
-  };
+  sops.envFiles.attic.ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64 = "op://Private/kbmwv3qqjiufkdffc25svnfvd4/JWT Secret";
 }

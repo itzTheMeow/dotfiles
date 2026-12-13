@@ -30,27 +30,23 @@ in
         app.host
         app.ip
       ];
-      logger = {
-        format = "text";
-      };
+      logger.format = "text";
       db = {
         type = "badgerv2";
         dataSource = "/var/lib/step-ca/db";
         badgerFileLoadingMode = "";
       };
-      authority = {
-        provisioners = [
-          {
-            type = "ACME";
-            name = "acme";
-            claims = {
-              # issued certificates will expire after 14 days
-              defaultTLSCertDuration = "336h";
-              maxTLSCertDuration = "336h";
-            };
-          }
-        ];
-      };
+      authority.provisioners = [
+        {
+          type = "ACME";
+          name = "acme";
+          claims = {
+            # issued certificates will expire after 14 days
+            defaultTLSCertDuration = "336h";
+            maxTLSCertDuration = "336h";
+          };
+        }
+      ];
       tls = {
         cipherSuites = [
           "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"

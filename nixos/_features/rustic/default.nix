@@ -134,11 +134,9 @@ let
         # hyzenberg schedules this run, so it needs headless access
         sopsHosts = [ "hyzenberg" ];
         asPath = "/";
-        extra = {
-          mount = {
-            path-template = "[{id}]";
-            mount-point = "/mnt/rustic-downloads";
-          };
+        extra.mount = {
+          path-template = "[{id}]";
+          mount-point = "/mnt/rustic-downloads";
         };
       };
 
@@ -311,12 +309,10 @@ in
 
     profiles = {
       # default config shared by all profiles
-      default = {
-        webdav = {
-          address = "localhost:18898";
-          path-template = "[{hostname}]/{time}";
-          time-template = "%Y-%m-%d_%H-%M-%S";
-        };
+      default.webdav = {
+        address = "localhost:18898";
+        path-template = "[{hostname}]/{time}";
+        time-template = "%Y-%m-%d_%H-%M-%S";
       };
 
       # backblaze config

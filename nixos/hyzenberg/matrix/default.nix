@@ -12,9 +12,7 @@ in
     domain = "matrix.${xelib.domain}";
     port = 21397;
     enableDNS = true;
-    details = {
-      masPort = 21399;
-    };
+    details.masPort = 21399;
   };
 
   # synapse

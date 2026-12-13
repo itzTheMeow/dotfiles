@@ -124,11 +124,9 @@ in
 
   systemd.services.homepage-dashboard = {
     after = [ "tailscale-online.service" ];
-    serviceConfig = {
-      Environment = [
-        "HOMEPAGE_BIND_ADDR=${app.ip}"
-        "HOMEPAGE_ALLOWED_HOSTS=${app.domain}"
-      ];
-    };
+    serviceConfig.Environment = [
+      "HOMEPAGE_BIND_ADDR=${app.ip}"
+      "HOMEPAGE_ALLOWED_HOSTS=${app.domain}"
+    ];
   };
 }

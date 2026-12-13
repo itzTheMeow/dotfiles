@@ -14,20 +14,18 @@ in
       programs.rclone = {
         enable = true;
         remotes = {
-          ipadpro = {
-            config = {
-              type = "sftp";
-              host = xelib.hosts.ipadpro.ip;
-              user = "root";
-              key_use_agent = true;
-              known_hosts_file = "/etc/ssh/ssh_known_hosts";
-              shell_type = "unix";
-              md5sum_command = "md5sum";
-              sha1sum_command = "sha1sum";
-            }
-            // lib.optionalAttrs (config.sops.groupPaths.ssh_pubkeys ? ${ipadproKey}) {
-              key_file = config.sops.groupPaths.ssh_pubkeys.${ipadproKey};
-            };
+          ipadpro.config = {
+            type = "sftp";
+            host = xelib.hosts.ipadpro.ip;
+            user = "root";
+            key_use_agent = true;
+            known_hosts_file = "/etc/ssh/ssh_known_hosts";
+            shell_type = "unix";
+            md5sum_command = "md5sum";
+            sha1sum_command = "sha1sum";
+          }
+          // lib.optionalAttrs (config.sops.groupPaths.ssh_pubkeys ? ${ipadproKey}) {
+            key_file = config.sops.groupPaths.ssh_pubkeys.${ipadproKey};
           };
           pcloud = {
             config = {

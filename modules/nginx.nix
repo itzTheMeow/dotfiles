@@ -322,9 +322,7 @@ in
             oidcIssuerUrl = xelib.apps.pocket-id.url;
             scope = "openid email groups";
             email.domains = [ "*" ]; # allowed_groups does the actual filtering
-            extraConfig = {
-              whitelist-domain = "*.${xelib.domain}";
-            };
+            extraConfig.whitelist-domain = "*.${xelib.domain}";
 
             cookie = {
               domain = ".${xelib.domain}";

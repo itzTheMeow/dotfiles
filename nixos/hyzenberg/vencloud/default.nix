@@ -12,9 +12,7 @@ in
     domain = "vencloud.xela";
     port = 8856;
     enableProxy = true;
-    details = {
-      redisPort = 21839;
-    };
+    details.redisPort = 21839;
   };
 
   services.redis.servers.vencloud = {

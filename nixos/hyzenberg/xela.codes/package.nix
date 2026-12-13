@@ -21,12 +21,10 @@ buildPnpmPackage {
 
   nativeBuildInputs = [ makeWrapper ];
 
-  extraAttrs = {
-    postInstall = ''
-      mkdir -p $out/bin
-      makeWrapper ${pkgs.nodejs}/bin/node $out/bin/xela-website \
-        --chdir "$out" \
-        --add-flags "."
-    '';
-  };
+  extraAttrs.postInstall = ''
+    mkdir -p $out/bin
+    makeWrapper ${pkgs.nodejs}/bin/node $out/bin/xela-website \
+      --chdir "$out" \
+      --add-flags "."
+  '';
 }

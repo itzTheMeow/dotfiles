@@ -134,9 +134,7 @@ in
         Type = "oneshot";
         ExecStart = "${hideScript}";
       };
-      Install = {
-        WantedBy = [ "plasma-core.target" ];
-      };
+      Install.WantedBy = [ "plasma-core.target" ];
     };
   };
 }

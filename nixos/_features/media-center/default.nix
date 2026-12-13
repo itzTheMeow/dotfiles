@@ -20,9 +20,7 @@ let
   };
 in
 {
-  users.groups.mediacenter = {
-    gid = 991;
-  };
+  users.groups.mediacenter.gid = 991;
   users.users.${host.username}.extraGroups = [ "mediacenter" ];
 
   home-manager.users.${host.username}.programs.rclone.remotes.pcloud.mounts = {

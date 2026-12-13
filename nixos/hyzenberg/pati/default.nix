@@ -21,12 +21,8 @@ in
       CapabilityBoundingSet = "";
     };
 
-    environment = {
-      DATA_ROOT = "/var/lib/pati";
-    };
+    environment.DATA_ROOT = "/var/lib/pati";
   };
 
-  sops.envFiles.pati = {
-    TOKEN = "op://2whv374zwx3mc54pgiv5t3k4ui/eqa7quqxqdb6kknkz6iwn6niv4/credential";
-  };
+  sops.envFiles.pati.TOKEN = "op://2whv374zwx3mc54pgiv5t3k4ui/eqa7quqxqdb6kknkz6iwn6niv4/credential";
 }

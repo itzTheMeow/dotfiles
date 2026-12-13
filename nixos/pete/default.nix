@@ -16,15 +16,13 @@
 
   # most of this is from this PR: https://github.com/NixOS/nixpkgs/pull/428353
   # and this VM: https://git.allpurposem.at/mat/bigscreen-waydroid-vm/src/commit/d5a30a4cc69065a84c4ae16b59b54d8b06174347/configuration.nix
-  services = {
-    displayManager = {
-      autoLogin = {
-        enable = true;
-        user = host.username;
-      };
-      defaultSession = "plasma-bigscreen-wayland";
-      sessionPackages = [ pkgs.kdePackages.plasma-bigscreen ];
+  services.displayManager = {
+    autoLogin = {
+      enable = true;
+      user = host.username;
     };
+    defaultSession = "plasma-bigscreen-wayland";
+    sessionPackages = [ pkgs.kdePackages.plasma-bigscreen ];
   };
 
   # custom hostname for this device
@@ -43,16 +41,12 @@
     rescue.environment.SYSTEMD_SULOGIN_FORCE = "1";
   };
 
-  persist.ed = {
-    home = {
-      userDirectories = [
-        ".local"
-        ".wine"
-        "Documents"
-        "Downloads"
-        "Pictures"
-        "Videos"
-      ];
-    };
-  };
+  persist.ed.home.userDirectories = [
+    ".local"
+    ".wine"
+    "Documents"
+    "Downloads"
+    "Pictures"
+    "Videos"
+  ];
 }

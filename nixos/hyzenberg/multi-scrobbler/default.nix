@@ -199,9 +199,7 @@ in
     dontConfigureLocation = true;
     extraConfig = _: {
       locations = {
-        "/" = {
-          return = "403";
-        };
+        "/".return = "403";
         "~ ^/api/components/[0-9]+/art$" = {
           proxyPass = "http://${config.apps.multi-scrobbler.ip}:${config.apps.multi-scrobbler.portString}";
           extraConfig = ''
@@ -228,7 +226,5 @@ in
     LISTENBRAINZ_TOKEN_BRAYDEN = "op://Private/znfmpixlwza3yyoimjwwhs22mu/BRAYDEN USER TOKEN";
     LISTENBRAINZ_TOKEN_MEOW = "op://Private/znfmpixlwza3yyoimjwwhs22mu/User Token";
   };
-  sops.envFiles.kasm-discord = {
-    VNC_PW = "op://Private/x4h2ckdi3lhp4crizpnjgwlzfm/password";
-  };
+  sops.envFiles.kasm-discord.VNC_PW = "op://Private/x4h2ckdi3lhp4crizpnjgwlzfm/password";
 }

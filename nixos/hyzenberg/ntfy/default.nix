@@ -31,7 +31,5 @@ in
   };
   systemd.services.ntfy-sh.after = [ "tailscale-online.service" ];
 
-  sops.envFiles.ntfy-server = {
-    NTFY_WEB_PUSH_PRIVATE_KEY = "op://Private/6hzhuyrsumkvp5cw4fymth4mqa/Web Push Key";
-  };
+  sops.envFiles.ntfy-server.NTFY_WEB_PUSH_PRIVATE_KEY = "op://Private/6hzhuyrsumkvp5cw4fymth4mqa/Web Push Key";
 }

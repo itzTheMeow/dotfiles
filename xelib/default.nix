@@ -47,9 +47,7 @@ rec {
   domain = "xela.codes";
   myDiscordID = "532045776122150913";
 
-  mail = {
-    domain = "mail.${domain}";
-  };
+  mail.domain = "mail.${domain}";
 
   dns = rec {
     _ns1 = "ns1.${domain}";
@@ -350,16 +348,14 @@ rec {
 
   # make a remoteview desktop file for dolphin
   mkRemoteView = name: address: {
-    ".local/share/remoteview/${name}.desktop" = {
-      text = ''
-        [Desktop Entry]
-        Charset=
-        Icon=folder-remote
-        Name=${name}
-        Type=Link
-        URL=${address}
-      '';
-    };
+    ".local/share/remoteview/${name}.desktop".text = ''
+      [Desktop Entry]
+      Charset=
+      Icon=folder-remote
+      Name=${name}
+      Type=Link
+      URL=${address}
+    '';
   };
 
   # make a dolphin context-menu action (kio/servicemenus desktop file) to merge
@@ -376,23 +372,21 @@ rec {
       tryExec ? null,
     }:
     {
-      "kio/servicemenus/${name}.desktop" = {
-        text = lib.concatStringsSep "\n" (
-          [
-            "[Desktop Entry]"
-            "Type=Service"
-            "X-KDE-ServiceTypes=KonqPopupMenu/Plugin"
-            "MimeType=${lib.concatMapStrings (m: "${m};") mimeTypes}"
-            "Actions=${action};"
-            "X-KDE-Priority=TopLevel"
-            ""
-            "[Desktop Action ${action}]"
-            "Name=${menuName}"
-            "Icon=${icon}"
-          ]
-          ++ lib.optional (tryExec != null) "TryExec=${tryExec}"
-          ++ [ "Exec=${exec}" ]
-        );
-      };
+      "kio/servicemenus/${name}.desktop".text = lib.concatStringsSep "\n" (
+        [
+          "[Desktop Entry]"
+          "Type=Service"
+          "X-KDE-ServiceTypes=KonqPopupMenu/Plugin"
+          "MimeType=${lib.concatMapStrings (m: "${m};") mimeTypes}"
+          "Actions=${action};"
+          "X-KDE-Priority=TopLevel"
+          ""
+          "[Desktop Action ${action}]"
+          "Name=${menuName}"
+          "Icon=${icon}"
+        ]
+        ++ lib.optional (tryExec != null) "TryExec=${tryExec}"
+        ++ [ "Exec=${exec}" ]
+      );
     };
 }

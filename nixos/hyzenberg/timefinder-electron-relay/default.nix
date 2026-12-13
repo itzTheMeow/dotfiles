@@ -32,13 +32,11 @@ lib.mkMerge (
         };
 
         # fallback 200 page for errors
-        locations."/fallback_200" = {
-          extraConfig = ''
-            internal;
-            default_type application/json;
-            return 200 '{"status": "success", "message": "Upstream failure"}';
-          '';
-        };
+        locations."/fallback_200".extraConfig = ''
+          internal;
+          default_type application/json;
+          return 200 '{"status": "success", "message": "Upstream failure"}';
+        '';
       };
     }
   ) [ "flynn" ]

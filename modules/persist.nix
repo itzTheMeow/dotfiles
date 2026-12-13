@@ -581,11 +581,9 @@ in
         dbusNotifications=false
       '';
 
-      systemd.user.services.syncthingtray = {
-        Unit = {
-          After = [ "syncthing-init.service" ];
-          Requires = [ "syncthing-init.service" ];
-        };
+      systemd.user.services.syncthingtray.Unit = {
+        After = [ "syncthing-init.service" ];
+        Requires = [ "syncthing-init.service" ];
       };
     };
   };

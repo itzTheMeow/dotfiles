@@ -10,9 +10,7 @@
       python3Packages.numpy
       python3Packages.tkinter
     ];
-    variables = {
-      VIRTUAL_ENV_DISABLE_PROMPT = "1";
-    };
+    variables.VIRTUAL_ENV_DISABLE_PROMPT = "1";
   };
 
   programs.vscode.extensions = with pkgs.vscode-stores; [

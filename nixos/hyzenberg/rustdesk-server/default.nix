@@ -18,9 +18,7 @@ in
     name = "RustDesk";
     description = "Remote Desktop";
 
-    details = {
-      relayPort = 21117;
-    };
+    details.relayPort = 21117;
   };
 
   sops.groups.rustdesk = {

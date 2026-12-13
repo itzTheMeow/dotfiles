@@ -112,9 +112,8 @@ in
           recursive = true;
         };
         # except for the user folder for appdata
-        "${wineprefix}/drive_c/users/${host.username}" = {
-          source = hm.config.lib.file.mkOutOfStoreSymlink "${wineprefixAbsolute}/user";
-        };
+        "${wineprefix}/drive_c/users/${host.username}".source =
+          hm.config.lib.file.mkOutOfStoreSymlink "${wineprefixAbsolute}/user";
         # set up drive links
         "${wineprefix}/dosdevices/c:".source =
           hm.config.lib.file.mkOutOfStoreSymlink "${wineprefixAbsolute}/drive_c";
@@ -207,9 +206,7 @@ in
           menu = "F1,GamepadStart,Menu";
         };
 
-        collections."PC" = {
-          shortname = "nix";
-        };
+        collections."PC".shortname = "nix";
         games = map (name: import ./${name}/default.nix (inputs // { inherit utils; })) gameDirs;
       };
     })

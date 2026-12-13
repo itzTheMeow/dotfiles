@@ -1,9 +1,7 @@
 { ... }: {
   home-manager.importUser = [
     (_: {
-      programs.element-desktop = {
-        enable = true;
-      };
+      programs.element-desktop.enable = true;
       catppuccin.element-desktop.enable = true;
     })
   ];

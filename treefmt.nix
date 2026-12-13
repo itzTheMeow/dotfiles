@@ -7,6 +7,7 @@
     enable = true;
     settings = {
       attrs.sort = false;
+      attrs.flatten = true; # collapse single attrsets into attrpaths
       args.sort = true;
       inherits.sort = true; # sort names inside inherit blocks
       lets.sort = true; # sorts let...in

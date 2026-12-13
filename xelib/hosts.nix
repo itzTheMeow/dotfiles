@@ -137,9 +137,7 @@ in
     };
 
     # Other hosts that arent necessarily NixOS.
-    iphone = {
-      ip = "100.64.0.6";
-    };
+    iphone.ip = "100.64.0.6";
     ipadpro = {
       username = "mobile";
       ip = "100.64.0.1";

@@ -47,9 +47,7 @@ in
     domain = "immich.xela";
     port = 12173;
     enableProxy = true;
-    details = {
-      publicDomain = "immich.xela.codes";
-    };
+    details.publicDomain = "immich.xela.codes";
     allowedHosts = [ "brayden" ];
 
     description = "Photo Organizer";

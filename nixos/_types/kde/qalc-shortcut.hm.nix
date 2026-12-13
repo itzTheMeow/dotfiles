@@ -172,8 +172,6 @@ in
       Type = "oneshot";
       ExecStart = "${reconcileScript}";
     };
-    Install = {
-      WantedBy = [ "plasma-core.target" ];
-    };
+    Install.WantedBy = [ "plasma-core.target" ];
   };
 }

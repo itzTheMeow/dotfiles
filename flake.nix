@@ -64,9 +64,7 @@ rec {
       url = "github:yunfachi/nypkgs";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    vscode-server-fix = {
-      url = "github:nix-community/nixos-vscode-server";
-    };
+    vscode-server-fix.url = "github:nix-community/nixos-vscode-server";
 
     # my stuff
     ios-apt = {

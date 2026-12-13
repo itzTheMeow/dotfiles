@@ -34,9 +34,7 @@ in
         api_bind_addr = "${app.ip}:${app.portString}";
         s3_region = "master";
       };
-      admin = {
-        api_bind_addr = "127.0.0.1:${toString app.details.adminPort}";
-      };
+      admin.api_bind_addr = "127.0.0.1:${toString app.details.adminPort}";
     };
   };
   systemd.services.garage.after = [ "tailscale-online.service" ];

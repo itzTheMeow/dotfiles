@@ -23,9 +23,7 @@ in
     domain = "linkwarden.xela";
     port = 19283;
     enableProxy = true;
-    details = {
-      publicDomain = "linkwarden.${xelib.domain}";
-    };
+    details.publicDomain = "linkwarden.${xelib.domain}";
 
     description = "Bookmark Manager";
   };

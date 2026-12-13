@@ -34,14 +34,12 @@
             height = 24;
             widgets = [
               {
-                kickoff = {
-                  showButtonsFor.custom = [
-                    "lock-screen"
-                    "logout"
-                    "reboot"
-                    "shutdown"
-                  ];
-                };
+                kickoff.showButtonsFor.custom = [
+                  "lock-screen"
+                  "logout"
+                  "reboot"
+                  "shutdown"
+                ];
               }
               {
                 iconTasks.launchers = [ ];
@@ -126,11 +124,9 @@
             turnOffDisplay.idleTimeout = "never"; # Keep display on while on AC
             whenLaptopLidClosed = "doNothing";
           };
-          battery = {
-            autoSuspend = {
-              action = "sleep"; # Suspend when on battery
-              idleTimeout = 1800; # 30 minutes in seconds
-            };
+          battery.autoSuspend = {
+            action = "sleep"; # suspend when on battery
+            idleTimeout = 1800; # 30 minutes in seconds
           };
         };
 

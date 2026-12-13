@@ -17,9 +17,7 @@ in
     description = "Movies & TV";
   };
 
-  services.jellyfin = {
-    enable = true;
-  };
+  services.jellyfin.enable = true;
   # needs to be in the media center group
   users.users.jellyfin.extraGroups = [ "mediacenter" ];
 

@@ -155,9 +155,7 @@ in
         Type = "oneshot";
         ExecStart = "${syncScript}";
       };
-      Install = {
-        WantedBy = [ "plasma-core.target" ];
-      };
+      Install.WantedBy = [ "plasma-core.target" ];
     };
   };
 }
