@@ -151,9 +151,11 @@ rec {
           }
         ];
         TXT = [ (spf.strict spfAllowed) ];
-        subdomains.autoconfig.CNAME = [ (cname (fqdn mail.domain)) ];
-        subdomains.autodiscover.CNAME = [ (cname (fqdn mail.domain)) ];
-        subdomains."_smtp._tls".TXT = [ (txt "v=TLSRPTv1; rua=mailto:${reportAddr}") ];
+        subdomains = {
+          autoconfig.CNAME = [ (cname (fqdn mail.domain)) ];
+          autodiscover.CNAME = [ (cname (fqdn mail.domain)) ];
+          "_smtp._tls".TXT = [ (txt "v=TLSRPTv1; rua=mailto:${reportAddr}") ];
+        };
       };
 
     # prebuilt zone config

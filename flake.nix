@@ -15,8 +15,10 @@ rec {
     };
     impermanence = {
       url = "github:nix-community/impermanence";
-      inputs.nixpkgs.follows = "";
-      inputs.home-manager.follows = "";
+      inputs = {
+        nixpkgs.follows = "";
+        home-manager.follows = "";
+      };
     };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
@@ -47,13 +49,17 @@ rec {
     };
     dns = {
       url = "github:nix-community/dns.nix";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        flake-utils.follows = "flake-utils";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
     plasma-manager = {
       url = "github:itzTheMeow/plasma-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+      };
     };
     degoog = {
       url = "github:degoog-org/degoog";
@@ -73,8 +79,10 @@ rec {
     };
     timefinder-electron = {
       url = "git+https://forge.xela.codes/xela/timefinder-electron.git";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        flake-utils.follows = "flake-utils";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
 
     # external nvstly repo that we read config from

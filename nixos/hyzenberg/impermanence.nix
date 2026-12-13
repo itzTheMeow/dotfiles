@@ -1,10 +1,12 @@
 { ... }:
 {
-  persist.ed.lib = {
-    directories = [ "var/lib" ];
-    compression = 1;
+  persist.ed = {
+    lib = {
+      directories = [ "var/lib" ];
+      compression = 1;
+    };
+    home.userDirectories = [
+      ".local"
+    ];
   };
-  persist.ed.home.userDirectories = [
-    ".local"
-  ];
 }

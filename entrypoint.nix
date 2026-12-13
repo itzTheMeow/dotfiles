@@ -161,15 +161,19 @@ let
         # home-manager
         inputs.home-manager.nixosModules.home-manager
         {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = extras // {
-            inherit xelib;
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = true;
+            extraSpecialArgs = extras // {
+              inherit xelib;
+            };
+            sharedModules = home-manager-modules ++ hmModules;
+            users = {
+              # explicitly define hm configs just in case
+              root = { };
+              ${extras.host.username} = { };
+            };
           };
-          home-manager.sharedModules = home-manager-modules ++ hmModules;
-          # explicitly define hm configs just in case
-          home-manager.users.root = { };
-          home-manager.users.${extras.host.username} = { };
         }
       ]
       ++ nixosModules;
