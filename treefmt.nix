@@ -26,7 +26,7 @@
             lists.sort = true;
           }
           {
-            pattern = "xelib/globals.nix";
+            pattern = "**/xelib/**";
             attrs.sort = true;
           }
         ];
