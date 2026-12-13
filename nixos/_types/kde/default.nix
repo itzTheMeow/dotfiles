@@ -50,6 +50,7 @@
 
   home-manager.importUser = [
     ./plasma.hm.nix
+    ./qalc-shortcut.hm.nix
   ];
 
   persist.kconfigFiles = [
