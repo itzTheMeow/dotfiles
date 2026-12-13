@@ -67,9 +67,9 @@ in
       fullname = "TV";
       ip = "100.64.0.16";
       type = [
+        "console"
         "desktop"
         "kde"
-        "console"
       ];
       accent = "#a6e3a1"; # Green
       ports = {
@@ -124,8 +124,8 @@ in
       username = "huell";
       ip = "100.64.0.20";
       type = [
-        "headless"
         "external"
+        "headless"
       ];
       accent = "#eba0ac"; # Maroon
       ports = {

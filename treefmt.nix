@@ -9,6 +9,18 @@
       attrs.sort = false;
       args.sort = true;
       inherits.sort = true; # sort names inside inherit blocks
+      files = [
+        {
+          pattern = "features.nix";
+          lists.sort = true;
+        }
+      ];
+      overrides = [
+        {
+          path = "hosts.*.type";
+          lists.sort = true;
+        }
+      ];
     };
   };
   programs.gofmt.enable = true;
