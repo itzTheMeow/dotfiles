@@ -9,13 +9,13 @@
   ...
 }:
 let
+  app = config.apps.mailcow;
   Environment = [
     "HOME=${home}"
     "NTFY_CONFIG=${home}/.config/ntfy/client.yml"
     "NTFY_TOPIC=${config.environment.sessionVariables.NTFY_TOPIC}"
     "NTFY_TAGS=mail"
   ];
-  app = config.apps.mailcow;
   # stuff has to be in this dir
   dataDir = "/opt/mailcow-dockerized";
   # env for checker services

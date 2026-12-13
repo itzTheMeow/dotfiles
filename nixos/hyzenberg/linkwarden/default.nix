@@ -4,8 +4,8 @@
   ...
 }:
 let
-  OLLAMA_MODEL = "phi3:mini-4k";
   app = config.apps.linkwarden;
+  OLLAMA_MODEL = "phi3:mini-4k";
   # list of paths to be hosted publicly
   publicPaths = [
     "/_next"

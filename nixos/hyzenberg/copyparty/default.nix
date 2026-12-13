@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
-  adminAccount = "admin";
   app = config.apps.copyparty;
+  adminAccount = "admin";
   baseVolumeDir = "/var/lib/copyparty/volumes";
   mkDropVolume =
     {

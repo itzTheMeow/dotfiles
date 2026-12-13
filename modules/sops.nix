@@ -2,6 +2,7 @@
 
 let
   inherit (lib) mkOption types;
+  cfg = config.sops;
   # flatten to a list of { group, fieldName, value, extra }
   allGroupEntries = lib.concatMap (
     group:
@@ -19,7 +20,6 @@ let
       }
     ) (builtins.attrNames fields)
   ) groupNames;
-  cfg = config.sops;
   envFileOpSecrets = builtins.listToAttrs (
     map (n: {
       name = n;
