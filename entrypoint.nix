@@ -9,6 +9,10 @@
 {
   # static per-host app declarations injected into `config.apps`
   apps ? { },
+  # repo-wide modules injected into every host, after this repo's common
+  # config; satellite repos pass their own (e.g. to override sops vault
+  # prefixes or other defaults that differ per-repo)
+  commonModules ? [ ],
   externalApps ? { },
   # hosts/apps from satellite repos, consumed by ssh + headscale here
   externalHosts ? { },
@@ -100,6 +104,9 @@ let
         lib.optionals (localDir != null) [ (localDir + "/nixos.nix") ]
         # shared common config
         ++ [ ./nixos/common.nix ]
+        # satellite repo-wide modules - after ours so they can override it,
+        # before the host dir so per-host files still win
+        ++ commonModules
         # import all .nix files in the host directory
         ++ map (name: hostDir + "/${name}") (
           builtins.filter (
