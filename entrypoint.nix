@@ -212,15 +212,6 @@ let
     # custom overlays
     ++ (map (file: import ./overlays/${file}) (builtins.attrNames (builtins.readDir ./overlays)));
   };
-  # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
-  treefmtEval =
-    pkgs:
-    inputs.treefmt-nix.lib.evalModule pkgs {
-      imports = [
-        ./treefmt.nix
-        inputs.pedantix.treefmtModules.default
-      ];
-    };
   perSystem =
     system:
     let
@@ -271,6 +262,15 @@ let
       formatter = treefmt.config.build.wrapper;
       # for `nix flake check` - fails if anything is unformatted
       checks.formatting = treefmt.config.build.check self;
+    };
+  # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
+  treefmtEval =
+    pkgs:
+    inputs.treefmt-nix.lib.evalModule pkgs {
+      imports = [
+        ./treefmt.nix
+        inputs.pedantix.treefmtModules.default
+      ];
     };
 in
 {
