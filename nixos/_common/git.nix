@@ -7,40 +7,30 @@
   ...
 }:
 let
+  inherit (lib) mkOption types;
   codeHostNames = builtins.attrNames codeHosts;
-  codeHosts = {
-    "github.com" = [
-      config.sops.groupPaths.git_ssh.github_auth
-      config.sops.groupPaths.git_ssh.github_signing
-    ];
+  # invert `git.keys`: domain -> sops secret field names
+  codeHosts = lib.zipAttrsWith (_: lib.concatLists) (
+    builtins.attrValues (
+      lib.mapAttrs (keyName: key: lib.genAttrs key.hosts (_: [ keyName ])) config.git.keys
+    )
+  );
+  # dotfiles' own code-host keys - satellite repos set `git.useDefaultKeys`
+  # false and provide their own via `git.keys`
+  defaultKeys = {
+    github_auth = {
+      hosts = [ "github.com" ];
+      uri = "/royxpwncznclgwwbtp5gq4syle/public key";
+    };
+    github_signing = {
+      hosts = [ "github.com" ] ++ lib.optional (xelib.apps ? forgejo) xelib.apps.forgejo.domain;
+      uri = "/brpzxia4pb2uk7ujbyf3nj7qci/public key";
+    };
   }
   // lib.optionalAttrs (xelib.apps ? forgejo) {
-    ${xelib.apps.forgejo.domain} = [
-      config.sops.groupPaths.git_ssh.forgejo
-      config.sops.groupPaths.git_ssh.github_signing
-    ];
-  };
-  gitSecrets = {
-    sops.groups.git_ssh = {
-      github_auth = {
-        value = "op://Private/royxpwncznclgwwbtp5gq4syle/public key";
-        owner = host.username;
-      };
-      github_signing = {
-        value = "op://Private/brpzxia4pb2uk7ujbyf3nj7qci/public key";
-        owner = host.username;
-      };
-      # scoped read-only deploy key for nvstly dotfiles repo
-      nvstly_deploy = {
-        value = "op://NVSTly/yrzxyhogbfzbaasgginj4j6ria/private key";
-        owner = host.username;
-      };
-    }
-    // lib.optionalAttrs (xelib.apps ? forgejo) {
-      forgejo = {
-        value = "op://Private/hgsv724d4jvdaqfljg664v62aq/public key";
-        owner = host.username;
-      };
+    forgejo = {
+      hosts = [ xelib.apps.forgejo.domain ];
+      uri = "/hgsv724d4jvdaqfljg664v62aq/public key";
     };
   };
   knownHosts = lib.concatMapAttrs (
@@ -72,7 +62,7 @@ let
         "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg="
       ];
     };
-    forge = {
+    forgejo-xela = {
       hostNames = [ "forge.xela.codes" ];
       keys = [
         "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQChJzqTliWLL2pYsx20F0nWWgZm7bvh9XcdguduLpD9I8Y1o+7ObuK8aXyrC+XcStIWZIVpoDfIaPivCTF9omVvoYRSVr5rE8XW8N6BuhrnMaamAqK0X/qED01RbUbjLycpISkJOyE3+lSXYXaZRCdoWayCgMdjzl/rJH67a0I8tvFttjRBvxvAK6rGq4T2k9vzvuYxgWzpFMCzWu2gil++wDR3U0mpxcr2dV4N4/K/rFpUakK8AMVniFzSP5+Y+1Z2Jxj6XJXP6FOLD2huCzS1skDomVaYBDGTFgzZ186OzSkQcIxghxwZ5w419R2oxoEl1oSbRpHyB6w/LScXTNInE/cb6K9KuoedthaxfoxmX0R/m/1RJTN2SS+AOeNOfh62jG/IUrVUpxY95rDQP2FfeGusTUALlY6gpR09iOjBqKXJvAkSvp75iGXxUTScFDWP3NtX4NpSKjzztjKYh3XrnKur76Ckl0UyCcKmhZ8VXyMujAjMUCMSUJ56DTz03aJe/hJ77HwDB0k3z4WTLtbvQRN1CCofgW3Nwb9shonr494jc/YVDZdKPQpSiVbVO7v7psC58SLqVrBDdc3/S5n1FGtnI/GG76m8nP4j0f8J9KYNLcHgCpYSPcxvlPEDtJ2O6r7P+Omwn7E0UiIw/14ebJKWS3X6tyLOXBG+fKCC/w=="
@@ -81,9 +71,68 @@ let
   };
 in
 {
+  options.git = {
+    user = {
+      name = mkOption {
+        type = types.str;
+        default = "Meow";
+        description = "Git committer name.";
+      };
+      email = mkOption {
+        type = types.str;
+        default = "github@${xelib.domain}";
+        description = "Git committer email.";
+      };
+    };
+    useDefaultKeys = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether to declare the dotfiles' default code-host keys.
+        Satellite repos set this false and provide their own via `git.keys`.
+      '';
+    };
+    keys = mkOption {
+      type = types.attrsOf (
+        types.submodule {
+          options = {
+            hosts = mkOption {
+              type = types.listOf types.str;
+              description = "Code host domains that offer this key as an identity.";
+            };
+            uri = mkOption {
+              type = types.str;
+              description = "1Password URI for the key.";
+            };
+          };
+        }
+      );
+      default = { };
+      description = ''
+        Code-host ssh keys for this repo. Every key is declared as a
+        `sops.groups.git_ssh` entry (owner: host user) and offered as an
+        ssh identity under each of its `hosts` on desktops.
+      '';
+    };
+  };
+
   config = lib.mkMerge [
-    gitSecrets
+    (lib.mkIf config.git.useDefaultKeys {
+      git.keys = lib.mkDefault defaultKeys;
+    })
     {
+      sops.groups.git_ssh = {
+        # scoped read-only deploy key for nvstly dotfiles repo - needed by every consumer
+        nvstly_deploy = {
+          value = "op://NVSTly/yrzxyhogbfzbaasgginj4j6ria/private key";
+          owner = host.username;
+        };
+      }
+      // lib.mapAttrs (_: key: {
+        value = key.uri;
+        owner = host.username;
+      }) config.git.keys;
+
       programs.ssh.knownHosts = knownHosts;
 
       # putting system-wide git-related packages here too
@@ -107,10 +156,7 @@ in
           programs.git = {
             enable = true;
             settings = {
-              user = {
-                name = "Meow";
-                email = "github@${xelib.domain}";
-              };
+              inherit (config.git) user;
 
               pull.rebase = false;
               init.defaultBranch = "master";
@@ -122,7 +168,7 @@ in
             lib.genAttrs codeHostNames (
               domain:
               hm.lib.hm.dag.entryBefore [ "*" ] {
-                IdentityFile = codeHosts.${domain};
+                IdentityFile = map (key: config.sops.groupPaths.git_ssh.${key}) codeHosts.${domain};
                 IdentitiesOnly = true;
               }
             )
