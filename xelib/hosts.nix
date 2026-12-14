@@ -34,6 +34,14 @@ in
     *   List of common ports for shared services.
     * publicKey
     *   1Password URI to the public key for SSH.
+    * hostKeys
+    *   Server host ssh keys, for known-hosts entries. Satellite repos put
+    *   their own machines' keys here; dotfiles hosts must NOT - their keys
+    *   stay in `_common/ssh.nix` defaults, since satellite repos merge this
+    *   table into their own and would inherit the keys.
+    * extraHostNames
+    *   Extra names (besides the normal tailscale IP / "[ip]:port") matched against
+    *   the host keys.
     * syncID
     *   Syncthing device ID for the host.
     * backupFrequency

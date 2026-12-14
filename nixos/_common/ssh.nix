@@ -1,15 +1,21 @@
 {
   config,
+  hostname,
   lib,
   xelib,
   ...
 }:
 let
-  hostKeys = {
+  inherit (lib) mkOption types;
+  # dotfiles' own machines' server host keys. These must stay module defaults
+  # here - do NOT move them into `xelib/hosts.nix`, since satellite repos merge
+  # that table into their own and would inherit the keys. Satellite repos put
+  # their own machines' keys in `hostKeys`/`extraHostNames` fields on the host
+  # entries in their own hosts table instead (consumed here through the merged
+  # table).
+  defaultKeys = {
     hyzenberg = {
-      extraHostNames = [
-        "hyzenberg.xela.internal"
-      ];
+      extraHostNames = [ "hyzenberg.xela.internal" ];
       keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK30TLONV4Enaj//fcl2OAnqwkXrt13nUOBpSuX0bl7P"
         "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCxUPTWm0+fr0//NIqTXoisP9j+mwbVOp1sgsalU71orpAlX6+CnYFl9AvRqmFiAj6QkmyNLMlZyWOhef8aNIE+uaLUvi9+Rjvinu6b0lIRNlCwDUy/wXK9ChNwDowUaISHTBXAj+BpEFrVjPD5Hy9S4OJkeDHISE4bvGvCnydfGgSsbF9Z9HFTlbZUjfrJdDnBuhF/8StUwa+ClQNRXPLpACIR/9rt0XXAxsda58VIJFLoIbQkyV7dkz17kgiwp7c6A4u2pCTcGwFn6A17h0DH38dckz0IuwlDHSbOmIfmHUNwaORkLoo/y6juzSNvAX3iML09UT94Xy9H6LUlOpNunHqah8bAF9G7kUCUEhcKeu8mlNnnVFnF42XvpClR7RfcXoi4g2IIajbi9PjXo9GOmlfBYgnyRfHQnsaCG+be4OZ2jPWFpFtWpKQUUN+7IPPvAG07ZP1Nyf7CT0Qp/H+tBnyYanEONK6KHeaoAx8v8cAe1Zbv/+LdzqUCMgypVYe9JTgvLKWlKnzT1cm/3JpKQmBJOeRHcqXQQoKvnxBRBGKyLtZEEJiZbIlP6UAXKU3MvHPrjb5MPrMvLjHI8sbMAYlZeEJlxuRvkfk3WwKP7n+VMNUHJDZQdNM6VrXsynQqvOsfC3asvXfJacdyJqm6hgh4MuxP0LIuAYMMZT5ocQ=="
@@ -45,49 +51,11 @@ let
     ipad4.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHka5ed13UZzVbDEM8B2Om9tUqw+ZMYzcQqmVHNgTEra"
     ];
-    jade = {
-      extraHostNames = [
-        "jade.nvst.ly"
-      ];
-      keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILSPc0/nVAAUbiHcaDvEPUrfMCvG6SwJ7/uVAXPxKIQj"
-        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCPM96RWG9U1rpwcPP/w6BN1E+oIbwlAZQxDTUliI+7SbBMbr5VW4BUuL8MHx0v6PcHvF5oJOrhB7L4okR6iSwEkq3t/wUO/8qaSdLOKqG9qNzH/RSJRdTBrLfnGxZ1VprOCT7Ihelznk99F5ZF5yZU+5fpDJv40d7VrV0gJJD1wT88pb9cFX1nGsfzHwCX9mb2mk6iYxk+ADR7c/A+G+CEh7hQ0VhQA8Y7FK8X87Q9TKMsnDcfm/KLQJL3ZFAEaxgOYGmTo3OsFUdYWCSJkp8c8poHWDNVrV8s+rOOuSKLdz8qZn2hYUVMX5GTUK1GyJH/1J4hw/mo91VEB4x9wZryMiIZkfwWJX//QXKssPebIGJSgz2UZBIuRWOlZRF7MNXTjHsg3T6J9CCFMlFquicj1Ani80rvs+IdTsx9x3eG3as8TL8ppW8B3euZX+hKX5+B8DN3+kEb7PkU/lq3Oo0nA6lcUouVJZVWps+EmPePOcdrrV6rumRjPLSeekQkEVs="
-        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCBTVrQCrlBramqpFCX6vCmkbcP6ClugTxjl04Ng97hwFn6LwToh4hcO08HzRVyL8BZFTNIVyNa1U+ZhNizL4QQ="
-      ];
-    };
-    odroid = {
-      extraHostNames = [
-        "[odroid.xela.internal]:2222"
-      ];
-      keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID+vTIzIRivGlwhzYv73Y9p1U7ushYIx6VCR/FHP6rLi"
-        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCqatP5/v/9KCrymksvVx+mVyePz8Q+uJqfe3MgZSxZimkm72b6QDaFc5ztuUj2vvJhvBn8g0prS7gsbfnr2ADepUuUQeEwDR4huDYhbbg+/rwm5NNLBJ8G8SMiOccMnAQ6yUc5BJU8uX04JRs5jak+oHXYbjY2MmCGsdMYAaY1lLHfZFQ69qdCY6/EoEXE9kBM5ekhPcm9e+vhdJatU8dJj4wLoWshdjXomOM7QvxB8/Cy5Z8/NBf24UI8mSsJfSDsW51diDZRuymScbJJWo/41jUQ+9hvnH1U2C4Z/KKsPMdktCiN0/2llEG2/woxP/FR1s/DaU8em4UTwEll+aeJ9YMIqGjkoWUACPmjF3+ya41fXaN5iho5VL5ViXOIHAwMySJESmWy8pkmcgO7yfYD8Na5xJBfcM1GalWQpLXNxcNXFI/o2Fg74oOSDsAIMVxftXQGJoQtKEiN4jlnD831jT7Ykmh9HfgvF7ZGejG6cLyGiwQkT781ZubuALqRGpU="
-        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBH1a2+uejm3XdnKyegV7d7mVLXc524ZkM6TgsFwgLF6y6RlT2hSHoxYxkFYEBoI67tpYpkVu+ViQQ/GkKFtj+dk="
-      ];
-    };
-    raspberrypi = {
-      extraHostNames = [
-        "raspberrypi"
-      ];
-      keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJf/FRzzuht+QQa2CFNlynbaf1ZwPToT1CD8PgGzv6EW"
-        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCsPyuddI7QkBxS7QF20ooHLtLHU3HFOmgstcj83uC2QVS9YOKbps/u1jvMgYFtrg836fOm+Awh2MhdO5orkTtDW+Fdk+A2+L6eCFdfs8ONLge3OntG1erBhWZ734YCOfoTqLUrC+HoV6w9tvRgavrvONoFXY1RcJjB98sRAcs/5BCghZxuS/fANPXzShvLQwrFgUb/VXRgp6uQoaV2SC0hzXwRt4YxEv8+txD09Jncby39T68FWqQXNJqyhJlOk3PX4M1LM2lWBP4vn4z6OR7HT0G2nCENEdjfSaHwRdjzF2xyJGKxV5MSx4dvp3KBBVqVbb8J8HVjTdGbDEDCTnQ5KMxWqJr6WoBl5mpj5ExYb9kSKONbHOv8IzfFwtG4mr5b0FnLVCKIX+RfChvBpLGV9qwTFKHE3zpbqw7ujIgB234hp1aaDSb/7PMP5koph6muy/p1E1KNc/dascEfxGbzWEQVqqB3Y6MRuNXhUMDQSRs56LJ9RtO49SZcwDJFPG0="
-        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBGmOoDu/FeTOhbddSIGqVceHKuTUd/ZSWMD4PXRvRvGJMbU8CmPrA2ZgOKUbZTJqDdJ7c1NMU5hw5tJU9vmhhSw="
-      ];
-    };
-    macintosh.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGHUwBI0096zBxAW2jSCMwrmW5sTpYVCwqQhzK/j26sB"
-      "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDd4Ej+AyiqLjmx9xONc8eQeZjWNFLGqbHigoan/zzmuO8SGTG04T6syMP7tp9QWHVXoQ5MPAcTJw9yd4KsqTl8a44L4VT7TZZtBJWqtxQas3yCcg4wDablOAeYXj0O801HrsHFCIWKtll6snb+3euZ+iaSoSflvd74yTQ2cRWgViPbsswUGTMWOtH+y/GhtfyACHXR3SGDYiw9J1mbVBMjcv42F2prhs4RYwspyYSIqYZ5xpYcbZLuEX5n6DE1L8vwFuR7IVI0zie0A4nctRIG1CMlYqf2fAgg43tLSkdHTqifmtWGfo9DGfpGCFHosFz+ISCjumaGFQQojGjd1Ndwi3DoEbAtYNaSCqZqZCPo60qrgYGsA7B2inDAZY+rdG3fDSpxg2i2jgY4VuXXdErC+4nIIbGoOCS7qSbgiTFWPzfyv3yaxDmHLrm+CTjsqEn/LEkTSL64Z56IZ/BWEtEn5vjtAACqxKkXcTLaHh/PSr2s41lT7ehwrRqffbWz690="
-      "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSEhvxJ6MLlRISR/56g/u1hrzO6rI2k5m5Oze9EgR1NRXVZC4naGPbmuP/OFxM1CfdKI58XfKKMo+DA1USslfE="
-    ];
   };
-  # user-level known_hosts copy, needed for FHS-wrapped apps
-  knownHostsText = lib.concatStrings (
-    lib.concatMap (m: map (key: "${lib.concatStringsSep "," m.hostNames} ${key}\n") m.hostKeys) (
-      lib.filter (m: m.hostKeys != [ ]) machines
-    )
-  );
-  machines = [
+  # dotfiles' default machine entries - gated wholesale by `ssh.useDefaults`
+  # (each entry drives sops secrets + ssh config blocks + launchers, so a
+  # satellite wants none of them)
+  defaultMachines = [
     (mkHostSSHItem "pete" { })
     (mkHostSSHItem "hyzenberg" { })
     (mkHostSSHItem "ehrman" { })
@@ -100,39 +68,66 @@ let
         WarnWeakCrypto = false;
       };
     })
-
+    # macintosh has no full hosts-table entry (no username/ports)
     {
       name = "Macintosh";
       host = "macintosh.xela.internal";
       args = "meow@macintosh.xela.internal";
       publicKey = "op://Private/Macintosh SSH Key/public key";
       hostNames = [ "macintosh.xela.internal" ];
-      hostKeys = hostKeys.macintosh.keys;
+      hostKeys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGHUwBI0096zBxAW2jSCMwrmW5sTpYVCwqQhzK/j26sB"
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDd4Ej+AyiqLjmx9xONc8eQeZjWNFLGqbHigoan/zzmuO8SGTG04T6syMP7tp9QWHVXoQ5MPAcTJw9yd4KsqTl8a44L4VT7TZZtBJWqtxQas3yCcg4wDablOAeYXj0O801HrsHFCIWKtll6snb+3euZ+iaSoSflvd74yTQ2cRWgViPbsswUGTMWOtH+y/GhtfyACHXR3SGDYiw9J1mbVBMjcv42F2prhs4RYwspyYSIqYZ5xpYcbZLuEX5n6DE1L8vwFuR7IVI0zie0A4nctRIG1CMlYqf2fAgg43tLSkdHTqifmtWGfo9DGfpGCFHosFz+ISCjumaGFQQojGjd1Ndwi3DoEbAtYNaSCqZqZCPo60qrgYGsA7B2inDAZY+rdG3fDSpxg2i2jgY4VuXXdErC+4nIIbGoOCS7qSbgiTFWPzfyv3yaxDmHLrm+CTjsqEn/LEkTSL64Z56IZ/BWEtEn5vjtAACqxKkXcTLaHh/PSr2s41lT7ehwrRqffbWz690="
+        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSEhvxJ6MLlRISR/56g/u1hrzO6rI2k5m5Oze9EgR1NRXVZC4naGPbmuP/OFxM1CfdKI58XfKKMo+DA1USslfE="
+      ];
     }
-  ]
-  # machines from satellite dotfiles repos (nvstly), defined in its hosts.nix
-  ++ map (id: mkHostSSHItem id { }) (builtins.attrNames xelib.externalHosts);
+  ];
+  # user-level known_hosts copy, needed for FHS-wrapped apps
+  knownHostsText = lib.concatStrings (
+    lib.concatMap (m: map (key: "${lib.concatStringsSep "," m.hostNames} ${key}\n") m.hostKeys) (
+      lib.filter (m: m.hostKeys != [ ]) machines
+    )
+  );
+  # machine sops entries
+  machineSecrets = lib.listToAttrs (
+    map (
+      { name, publicKey, ... }:
+      lib.nameValuePair (xelib.sshKeyName name) {
+        owner = xelib.hosts.${hostname}.username;
+        value = publicKey;
+      }
+    ) machines
+  );
+  machines =
+    lib.optionals config.ssh.useDefaults defaultMachines
+    # machines from satellite dotfiles repos, defined in its hosts.nix
+    ++ map (id: mkHostSSHItem id { }) (builtins.attrNames xelib.externalHosts)
+    ++ map (m: mkHostSSHItem m.id { inherit (m) extraOptions name; }) config.ssh.machines;
+  # ssh machine item for a hosts-table host; `opts` may override `name` and add
+  # `extraOptions`. Server keys come from the module defaults (see above) plus
+  # the host's own `hostKeys`/`extraHostNames` fields.
   mkHostSSHItem =
     id: opts:
     let
-      hk = hostKeys.${id} or { };
-      ip = xelib.hosts.${id}.ip;
-      sshPort = xelib.hosts.${id}.ports.ssh or 22;
+      extraHostNames = (defaultKeys.${id}.extraHostNames or [ ]) ++ (table.extraHostNames or [ ]);
+      keys = (defaultKeys.${id}.keys or [ ]) ++ (table.hostKeys or [ ]);
+      sshPort = table.ports.ssh or 22;
+      table = xelib.hosts.${id};
     in
     {
-      name = opts.name or (xelib.toTitleCase id);
-      host = ip;
-      args = "${xelib.hosts.${id}.username}@${ip}";
-      inherit (xelib.hosts.${id}) publicKey;
+      name = if (opts.name or null) == null then xelib.toTitleCase id else opts.name;
+      host = table.ip;
+      args = "${table.username}@${table.ip}";
+      inherit (table) publicKey;
       # entries are looked up as "[host]:port" for non-default ports
       hostNames = [
-        ip
+        table.ip
       ]
-      ++ lib.optional (sshPort != 22) "[${ip}]:${toString sshPort}"
-      ++ hk.extraHostNames or [ ];
-      hostKeys = hk.keys or [ ];
+      ++ lib.optional (sshPort != 22) "[${table.ip}]:${toString sshPort}"
+      ++ extraHostNames;
+      hostKeys = keys;
       extraOptions = {
-        Port = xelib.hosts.${id}.ports.ssh;
+        Port = table.ports.ssh;
         ForwardAgent = true;
       }
       // (opts.extraOptions or { });
@@ -148,40 +143,85 @@ let
       }
     ) m.hostKeys;
 in
-lib.mkMerge [
-  (xelib.mkSSHSecrets machines)
-  {
-    programs.ssh.knownHosts = lib.listToAttrs (
-      lib.concatMap mkKnownHostEntries (lib.filter (m: m.hostKeys != [ ]) machines)
-    );
-
-    home-manager.importUser = [
-      (
-        hm:
-        let
-          sshConfig = xelib.mkSSHConfig config machines hm;
-        in
-        {
-          programs.ssh = {
-            enable = true;
-            enableDefaultConfig = false;
-            # machine blocks and code hosts all entryBefore "*", so this ends up last
-            settings = sshConfig.programs.ssh.settings // {
-              "*" = lib.optionalAttrs xelib.isDesktop {
-                IdentityAgent = "~/.1password/agent.sock";
-              };
+{
+  options.ssh = {
+    # dotfiles' own machines; satellite repos disable these
+    useDefaults = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether to declare the dotfiles' own machine ssh entries and their
+        server host keys. Satellite repos set this false and declare their own
+        machines via `ssh.machines` (server keys come from `hostKeys`/
+        `extraHostNames` fields in their hosts table).
+      '';
+    };
+    machines = mkOption {
+      type = types.listOf (
+        types.submodule {
+          options = {
+            id = mkOption {
+              type = types.str;
+              description = "Host id in the hosts table.";
+            };
+            name = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              description = "Display name; defaults to the title-cased id.";
+            };
+            extraOptions = mkOption {
+              type = types.attrs;
+              default = { };
+              description = "Extra ssh_config directives for the machine block.";
             };
           };
-          xdg.desktopEntries = sshConfig.xdg.desktopEntries;
-
-          # keep the config user-owned, ssh refuses to read it otherwise
-          home.hijackEditable.".ssh/config".mode = "600";
-
-          # same for user hosts
-          home.file.".ssh/known_hosts".text = knownHostsText;
-          home.hijackEditable.".ssh/known_hosts".mode = "600";
         }
-      )
-    ];
-  }
-]
+      );
+      default = [ ];
+      description = ''
+        This repo's own ssh machines. Each becomes a sops `ssh_pubkeys` entry
+        (from the host's `publicKey` op URI), an ssh config block and, on
+        desktops, a kitty launcher + known-hosts entry.
+      '';
+    };
+  };
+
+  config = lib.mkMerge [
+    {
+      sops.groups.ssh_pubkeys = machineSecrets;
+
+      programs.ssh.knownHosts = lib.listToAttrs (
+        lib.concatMap mkKnownHostEntries (lib.filter (m: m.hostKeys != [ ]) machines)
+      );
+
+      home-manager.importUser = [
+        (
+          hm:
+          let
+            sshConfig = xelib.mkSSHConfig config machines hm;
+          in
+          {
+            programs.ssh = {
+              enable = true;
+              enableDefaultConfig = false;
+              # machine blocks and code hosts all entryBefore "*", so this ends up last
+              settings = sshConfig.programs.ssh.settings // {
+                "*" = lib.optionalAttrs xelib.isDesktop {
+                  IdentityAgent = "~/.1password/agent.sock";
+                };
+              };
+            };
+            xdg.desktopEntries = sshConfig.xdg.desktopEntries;
+
+            # keep the config user-owned, ssh refuses to read it otherwise
+            home.hijackEditable.".ssh/config".mode = "600";
+
+            # same for user hosts
+            home.file.".ssh/known_hosts".text = knownHostsText;
+            home.hijackEditable.".ssh/known_hosts".mode = "600";
+          }
+        )
+      ];
+    }
+  ];
+}

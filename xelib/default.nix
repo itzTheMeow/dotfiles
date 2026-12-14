@@ -306,21 +306,6 @@ rec {
         };
     in
     lib.foldr (lib.recursiveUpdate) { } (map mkMachine machines);
-  # make the nixos-side sops secret entries for a list of ssh machines
-  mkSSHSecrets =
-    machines:
-    lib.mkMerge (
-      map (
-        { name, publicKey, ... }:
-        {
-          sops.groups.ssh_pubkeys.${sshKeyName name} = {
-            # the user needs to read it from ~/.ssh/config
-            owner = hosts.${hostname}.username;
-            value = publicKey;
-          };
-        }
-      ) machines
-    );
   #! dont forget to bump ID below
   mtaStsPolicy = pkgs.writeText "mta-sts.txt" ''
     version: STSv1
