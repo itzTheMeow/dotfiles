@@ -7,13 +7,15 @@
 }:
 {
   # bootvine for cleaner startup look
-  services.bootvine = {
-    enable = true;
-    kmscon.enable = true;
-  };
-  services.kmscon = {
-    useXkbConfig = true;
-    config.font-name = xelib.globals.fonts.terminal.name;
+  services = {
+    bootvine = {
+      enable = true;
+      kmscon.enable = true;
+    };
+    kmscon = {
+      useXkbConfig = true;
+      config.font-name = xelib.globals.fonts.terminal.name;
+    };
   };
   # bootvine's unit churns every generation (kmscon/config/font store paths),
   # so every switch re-activates it - and kmscon's --switchvt then yanks the
