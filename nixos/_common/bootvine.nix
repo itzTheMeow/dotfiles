@@ -1,8 +1,8 @@
 {
   config,
   lib,
-  xelib,
   pkgs,
+  xelib,
   ...
 }:
 {
