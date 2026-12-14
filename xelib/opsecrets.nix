@@ -42,7 +42,6 @@ let
                     # handle key prefixes
                     apply =
                       let
-                        prefix = config.sops.opSecretsPrefix;
                         normalize = lib.mapAttrs (
                           _: uri:
                           if lib.hasPrefix "/" uri then
@@ -52,6 +51,7 @@ let
                           else
                             throw "${name}: secret URI `${uri}` is neither an absolute `op://` URL nor a relative `/item/path`"
                         );
+                        prefix = config.sops.opSecretsPrefix;
                       in
                       v: builtins.deepSeq (normalize v) (normalize v);
                   };
