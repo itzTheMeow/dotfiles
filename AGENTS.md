@@ -105,7 +105,7 @@ NixOS configuration for personal machines.
   (`/etc/machine-id`, ssh host keys, `trusted-settings.json`, …) then start the failed
   units; later boots replay the bind over an empty target on their own.
 - Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
-- `meow-pc` is an override hostname for flynn.
+- Network hostname might not always match system hostname. For exmaple `meow-pc` is the override network hostname for flynn, `tv2` is the one for pete.
 - **A config-dependent `lib.mkMerge` contents list in an unmatched merge position causes infinite recursion.** The module walk enumerates `mkMerge` contents to collect option paths, so anything whose _contents list_ (not just values) derives from `config` — e.g. `mkMerge (map f config.foo)` at a top-level/unevaluated position — re-enters the config argument while `checked` (which forces `merged.unmatchedDefns`) is computing. Config-derived _values_ under statically-known paths are fine. Fix: fold into a single attrset value under a static path (e.g. `builtins.listToAttrs`), see `nixos/_common/ssh.nix`'s `machineSecrets`.
 - **A timer-triggered oneshot unit stuck in "activating" silently swallows every
   timer fire.** While ExecStart is running, timer elapses enqueue start jobs that
