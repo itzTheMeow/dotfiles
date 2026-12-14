@@ -160,6 +160,11 @@ let
         # main config
         { imports = hostImports; }
 
+        # build the full treefmt formatter on machine builds so it gets cached
+        {
+          system.checks = [ (treefmtEval pkgs).config.build.wrapper ];
+        }
+
         # static app declarations (from satellite repos)
         (lib.optionalAttrs (apps ? ${hostname}) {
           apps = lib.mkDefault apps.${hostname};
@@ -207,6 +212,15 @@ let
     # custom overlays
     ++ (map (file: import ./overlays/${file}) (builtins.attrNames (builtins.readDir ./overlays)));
   };
+  # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
+  treefmtEval =
+    pkgs:
+    inputs.treefmt-nix.lib.evalModule pkgs {
+      imports = [
+        ./treefmt.nix
+        inputs.pedantix.treefmtModules.default
+      ];
+    };
   perSystem =
     system:
     let
@@ -248,22 +262,15 @@ let
         builtins.listToAttrs (findPackages hostDir [ ]);
       lib = pkgs.lib;
       pkgs = import inputs.nixpkgs (nixpkgs_args system);
-      # treefmt wrapper + formatting check, configured by the repo's treefmt.nix
-      # pedantix layers configurable reordering (function args, attrs, ...) on top of nixfmt
-      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs {
-        imports = [
-          ./treefmt.nix
-          inputs.pedantix.treefmtModules.default
-        ];
-      };
+      treefmt = treefmtEval pkgs;
     in
     {
       packages = allPackages;
 
       # for `nix fmt`
-      formatter = treefmtEval.config.build.wrapper;
+      formatter = treefmt.config.build.wrapper;
       # for `nix flake check` - fails if anything is unformatted
-      checks.formatting = treefmtEval.config.build.check self;
+      checks.formatting = treefmt.config.build.check self;
     };
 in
 {
