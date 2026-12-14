@@ -191,7 +191,7 @@ in
   };
   # default user password via sops
   sops.groups.system.password = {
-    value = "op://Private/${hostname} User Password/credential";
+    value = "/${hostname} User Password/credential";
     neededForUsers = true;
   };
 

@@ -96,7 +96,7 @@ in
           #   - a plain secret URI string ("op://..." or relative "/item/path",
           #     which gets `sops.opSecretsPrefix` prepended), or
           #   - an attrset `{ value = <uri>; <extra sops.secrets opts>; }`
-          #     ex. { value = "op://Private/xxx"; owner = "xx"; }
+          #     ex. { value = "/item/field"; owner = "xx"; }
           types.oneOf [
             types.str
             (types.attrsOf types.anything)

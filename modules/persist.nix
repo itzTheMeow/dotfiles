@@ -480,9 +480,9 @@ in
           };
         in
         {
-          cert = s "op://Private/Syncthing ${hostname}/cert";
-          key = s "op://Private/Syncthing ${hostname}/key";
-          password = s "op://Private/txjsx55u5llawardzjrgttafdi/password";
+          cert = s "/Syncthing ${hostname}/cert";
+          key = s "/Syncthing ${hostname}/key";
+          password = s "/Syncthing Encryption Password/password";
         };
     };
     # enable /z/sync but dont persist anything from it

@@ -28,7 +28,7 @@ in
   ];
 
   sops.groups.atuin.key = {
-    value = "op://Private/xoqbcl4ot4tbfk4ckzp33xikoi/Encryption";
+    value = "/Atuin Keys/Encryption";
     owner = host.username;
   };
 }

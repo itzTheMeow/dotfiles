@@ -19,7 +19,7 @@ lib.mkIf ((xelib.apps ? beszel) && (host.ports ? beszel-agent)) {
   systemd.services.beszel-agent.after = [ "tailscale-online.service" ];
 
   sops.envFiles.beszel_agent = {
-    KEY = "op://Private/Beszel Hub Key/public key";
-    TOKEN = "op://Private/Beszel Hub Universal Token/password";
+    KEY = "/Beszel Hub Key/public key";
+    TOKEN = "/Beszel Hub Universal Token/password";
   };
 }

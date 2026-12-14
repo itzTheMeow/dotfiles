@@ -87,9 +87,9 @@ in
   trackPackages.aliases."rustdesk" = "rustdesk-flutter";
 
   sops.groups.rustdesk = {
-    id = "op://Private/RustDesk ${hostname}/username";
-    client-password = "op://Private/RustDesk ${hostname}/password";
-    server-public-key = "op://Private/okqmygckmjgcburvovuedkkxjm/username";
+    id = "/RustDesk ${hostname}/username";
+    client-password = "/RustDesk ${hostname}/password";
+    server-public-key = "/RustDesk Server Secret Key/username";
   };
 
   # seed the config before the service starts its first --server process

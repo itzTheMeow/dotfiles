@@ -9,7 +9,7 @@
   environment.systemPackages = [ pkgs.immich-cli ];
 
   # authenticate the user automatically
-  sops.groups.immich-cli.key = "op://Private/lfuwax7zpv45oqen4zj7yu65tq/API Keys/CLI";
+  sops.groups.immich-cli.key = "/Immich/API Keys/CLI";
   sops.templates."immich-auth.yaml" = {
     content = xelib.toYAMLString {
       url = "https://${xelib.apps.immich.domain}/api";
