@@ -190,6 +190,7 @@ in
     };
   };
   # default user password via sops
+  #? INIT: hash created with `mkpasswd -m sha-512`
   sops.groups.system.password = {
     value = "/${hostname} User Password/credential";
     neededForUsers = true;
