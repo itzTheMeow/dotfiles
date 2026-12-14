@@ -10,6 +10,11 @@ let
     }:
     {
       options.sops = {
+        opSecretsPrefix = lib.mkOption {
+          default = "op://Private";
+          type = lib.types.str;
+          description = "Path prepended to secret URIs without one.";
+        };
         opSecrets = lib.mkOption {
           default = { };
           type = lib.types.attrsOf (
@@ -32,7 +37,24 @@ let
                     readOnly = true;
                     type = lib.types.str;
                   };
-                  keys = lib.mkOption { type = lib.types.attrsOf lib.types.str; }; # secret URIs
+                  keys = lib.mkOption {
+                    type = lib.types.attrsOf lib.types.str;
+                    # handle key prefixes
+                    apply =
+                      let
+                        prefix = config.sops.opSecretsPrefix;
+                        normalize = lib.mapAttrs (
+                          _: uri:
+                          if lib.hasPrefix "/" uri then
+                            prefix + uri
+                          else if lib.hasPrefix "op://" uri then
+                            uri
+                          else
+                            throw "${name}: secret URI `${uri}` is neither an absolute `op://` URL nor a relative `/item/path`"
+                        );
+                      in
+                      v: builtins.deepSeq (normalize v) (normalize v);
+                  };
                   # file path, relative to the root of the repo
                   path = lib.mkOption {
                     default = "sops/${hostname}/${lib.optionalString (!isNixOS) "user_"}${name}.${

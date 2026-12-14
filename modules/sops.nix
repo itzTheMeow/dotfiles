@@ -84,6 +84,8 @@ in
         Attrset of SOPS dotenv files to generate from 1Password URIs.
         Each top-level key becomes an entry under `sops.opSecrets` and
         `sops.secrets` as an env file.
+        Secret URIs may be absolute (`op://...`) or relative (`/item/path`,
+        which gets `sops.opSecretsPrefix` prepended).
       '';
     };
 
@@ -91,8 +93,9 @@ in
       type = types.attrsOf (
         types.attrsOf (
           # fields can be either:
-          #   - a plain "op://..." string, or
-          #   - an attrset `{ value = "op://..."; <extra sops.secrets opts>; }`
+          #   - a plain secret URI string ("op://..." or relative "/item/path",
+          #     which gets `sops.opSecretsPrefix` prepended), or
+          #   - an attrset `{ value = <uri>; <extra sops.secrets opts>; }`
           #     ex. { value = "op://Private/xxx"; owner = "xx"; }
           types.oneOf [
             types.str
