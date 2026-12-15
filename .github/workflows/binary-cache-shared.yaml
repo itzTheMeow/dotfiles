@@ -42,11 +42,15 @@ jobs:
       - name: Check Host Exists
         id: check
         run: |
-          if [ -d "./nixos/${{ matrix.hostname }}" ]; then
+          if out=$(nix eval --raw --option accept-flake-config true \
+            .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel.drvPath 2>&1); then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          elif grep -q "does not provide attribute" <<<"$out"; then
             echo "no config for ${{ matrix.hostname }} yet, skipping"
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out" >&2
+            exit 1
           fi
 
       - name: Build System
