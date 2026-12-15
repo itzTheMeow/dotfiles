@@ -14,82 +14,9 @@ concurrency:
 
 jobs:
   build-systems:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: # list of hostnames to cache for
-        hostname: [ehrman, flynn, huell, hyzenberg, pete]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Nix
-        uses: cachix/install-nix-action@v30
-
-      # the CI needs access to the NVSTly repo for builds
-      - name: Set Up NVSTly Deploy Key
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.NVSTLY_DEPLOY_KEY }}" > ~/.ssh/nvstly_deploy
-          chmod 600 ~/.ssh/nvstly_deploy
-          printf 'Host nvstly-dotfiles\n  HostName github.com\n  User git\n  HostKeyAlias github.com\n  IdentityFile ~/.ssh/nvstly_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' >> ~/.ssh/config
-
-      - name: Build System
-        id: build
-        run: |
-          nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
-            --print-build-logs --option accept-flake-config true
-
-      # runs even when the build failed, so everything that *did* build gets
-      # pushes to the cache and the next run doesn't rebuild it from scratch
-      - name: Push to Attic
-        if: "!cancelled()"
-        env:
-          BUILD_OK: ${{ steps.build.outcome == 'success' }}
-        run: |
-          set -o pipefail
-          nix profile install nixpkgs#attic-client
-          ATTIC_DOMAIN=$(nix eval --raw --option accept-flake-config true .#attic.domain)
-          CACHE_NAME=$(nix eval --raw --option accept-flake-config true .#attic.cacheName)
-          attic login ci "https://$ATTIC_DOMAIN" "${{ secrets.ATTIC_TOKEN }}"
-
-          # eval still works on a failed build; use the drvPath instead of
-          # re-running nix build (which would retry the failed derivation)
-          TOPLEVEL_DRV=$(nix eval --raw --option accept-flake-config true \
-            .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel.drvPath)
-
-          nix derivation show -r "$TOPLEVEL_DRV" \
-            | jq -r '(.derivations // .)[].outputs[].path
-                     | select(type == "string")
-                     | if startswith("/nix/store/") then . else "/nix/store/" + . end' \
-            | sort -u \
-            | while read -r path; do if [ -e "$path" ]; then printf '%s\n' "$path"; fi; done \
-            | attic push "ci:$CACHE_NAME" --stdin
-
-          # runtime closure only exists when the full build succeeded
-          if [ "$BUILD_OK" = "true" ]; then
-            TOPLEVEL=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
-              --no-link --print-out-paths --option accept-flake-config true)
-            attic push "ci:$CACHE_NAME" "$TOPLEVEL"
-          fi
-
-      - name: Calculate and Log System Size
-        if: success()
-        run: |
-          SYS_PATH=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel --no-link --print-out-paths --option accept-flake-config true)
-
-          # -s gets the individual path size, -S gets the full recursive closure size
-          LOCAL_SIZE=$(nix path-info -sh "$SYS_PATH" | awk '{print $2}')
-          CLOSURE_SIZE=$(nix path-info -Sh "$SYS_PATH" | awk '{print $2}')
-
-          echo "=================================================="
-          echo "Host: ${{ matrix.hostname }}"
-          echo "System Top-Level Path Size: $LOCAL_SIZE"
-          echo "Total Runtime Closure Size: $CLOSURE_SIZE"
-          echo "=================================================="
-
-          echo "### Size Metrics for \`${{ matrix.hostname }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "| Metric | Size |" >> $GITHUB_STEP_SUMMARY
-          echo "| :--- | :--- |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Top-Level Symlink Tree** | $LOCAL_SIZE |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Total Runtime Closure (Disk Space Needed)** | \`$CLOSURE_SIZE\` |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+    uses: ./.github/workflows/binary-cache-shared.yaml
+    with:
+      hosts: '["ehrman", "flynn", "huell", "hyzenberg", "pete"]'
+    secrets:
+      attic-token: ${{ secrets.ATTIC_TOKEN }}
+      deploy-key: ${{ secrets.NVSTLY_DEPLOY_KEY }}
