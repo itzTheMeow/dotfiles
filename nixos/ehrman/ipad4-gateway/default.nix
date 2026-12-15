@@ -345,9 +345,11 @@ let
   # pins the nixos-26.05 branch's libreswan 5.3.x instead, which predates the
   # rename, still builds with USE_DH2=true, and keeps getting libreswan
   # security backports. Revisit when 26.05 goes EOL (revert-patch or freeze).
-  libreswan = (import inputs.nixpkgs-2605 { inherit system; }).libreswan.overrideAttrs (old: {
-    makeFlags = old.makeFlags ++ [ "USE_DH2=true" ];
-  });
+  libreswan =
+    (import inputs.nixpkgs-2605 { system = pkgs.stdenv.hostPlatform.system; }).libreswan.overrideAttrs
+      (old: {
+        makeFlags = old.makeFlags ++ [ "USE_DH2=true" ];
+      });
   profileIos10 = pkgs.replaceVars ./profile-ios10.mobileconfig.in {
     SERVER_ADDRESS = publicIp;
     BASE_DOMAIN = baseDomain;
