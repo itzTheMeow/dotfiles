@@ -8,13 +8,13 @@ final: prev: {
     }:
     stdenv.mkDerivation {
       pname = "pegasus-theme-gameos-fire-skye";
-      version = "1.5.0";
+      version = "1.6.0";
 
       src = fetchFromGitHub {
-        owner = "itzTheMeow";
+        owner = "HomeStarRunnerTron";
         repo = "gameOS-fire-sKye";
-        rev = "3f293297468680320ece41c4cf8f04097e6bf80a";
-        sha256 = "sha256-gmR6BQt0dASankAJj7FluyojpCiG6KHF1xmefI42bSA=";
+        rev = "ddf90ecb3729762e85ed86d2823eb786a9ab1b3d";
+        sha256 = "sha256-9OXttmOTegoBn91mwja72boUylSYjF+zA+V4e7EDSok=";
       };
 
       # replace the default logo with the pegasus one
