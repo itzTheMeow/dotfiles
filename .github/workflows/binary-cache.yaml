@@ -34,32 +34,46 @@ jobs:
           printf 'Host nvstly-dotfiles\n  HostName github.com\n  User git\n  HostKeyAlias github.com\n  IdentityFile ~/.ssh/nvstly_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' >> ~/.ssh/config
 
       - name: Build System
+        id: build
         run: |
           nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
             --print-build-logs --option accept-flake-config true
 
+      # runs even when the build failed, so everything that *did* build gets
+      # pushes to the cache and the next run doesn't rebuild it from scratch
       - name: Push to Attic
+        if: "!cancelled()"
+        env:
+          BUILD_OK: ${{ steps.build.outcome == 'success' }}
         run: |
+          set -o pipefail
           nix profile install nixpkgs#attic-client
           ATTIC_DOMAIN=$(nix eval --raw --option accept-flake-config true .#attic.domain)
           CACHE_NAME=$(nix eval --raw --option accept-flake-config true .#attic.cacheName)
           attic login ci "https://$ATTIC_DOMAIN" "${{ secrets.ATTIC_TOKEN }}"
-          TOPLEVEL=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
-            --no-link --print-out-paths --option accept-flake-config true)
 
-          # runtime closure
-          attic push "ci:$CACHE_NAME" "$TOPLEVEL"
+          # eval still works on a failed build; use the drvPath instead of
+          # re-running nix build (which would retry the failed derivation)
+          TOPLEVEL_DRV=$(nix eval --raw --option accept-flake-config true \
+            .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel.drvPath)
 
-          # build-time closure
-          nix derivation show -r "$TOPLEVEL" \
+          nix derivation show -r "$TOPLEVEL_DRV" \
             | jq -r '(.derivations // .)[].outputs[].path
                      | select(type == "string")
                      | if startswith("/nix/store/") then . else "/nix/store/" + . end' \
             | sort -u \
-            | while read -r path; do [ -e "$path" ] && printf '%s\n' "$path"; done \
+            | while read -r path; do if [ -e "$path" ]; then printf '%s\n' "$path"; fi; done \
             | attic push "ci:$CACHE_NAME" --stdin
 
+          # runtime closure only exists when the full build succeeded
+          if [ "$BUILD_OK" = "true" ]; then
+            TOPLEVEL=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
+              --no-link --print-out-paths --option accept-flake-config true)
+            attic push "ci:$CACHE_NAME" "$TOPLEVEL"
+          fi
+
       - name: Calculate and Log System Size
+        if: success()
         run: |
           SYS_PATH=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel --no-link --print-out-paths --option accept-flake-config true)
 
