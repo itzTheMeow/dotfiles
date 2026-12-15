@@ -17,5 +17,6 @@ This agent is running on NixOS. The system uses flake-based configuration.
 - Use `nix shell` for development environments
 
 - **Always inline issue/PR links** (GitHub or any other host): when referencing an issue, PR, or similar ticket, render it as a markdown link to the actual URL — e.g. `[test/test#1234](https://github.com/test/test/issues/1234)` — instead of writing the bare `owner/repo#123` shorthand as plain text, which isn't clickable.
+- You have the GitHub (gh) CLI available. It is logged in and you can use it to explore GitHub links. Only use it for read-only operations. Do NOT ever submit issues/prs/etc with it.
 
 The nix store is at `/nix/store`. Use `nix eval` for configuration checks and `nix fmt` to format Nix code.
