@@ -1,11 +1,15 @@
 {
   config,
+  inputs,
   pkgs,
   xelib,
   ...
 }:
 let
   app = config.apps.paperless;
+  # gotenberg 9 doesnt work with paperless
+  # TODO:pr https://github.com/NixOS/nixpkgs/issues/598858
+  gotenberg = (import inputs.nixpkgs-2605 { system = pkgs.stdenv.hostPlatform.system; }).gotenberg;
 in
 {
   apps.paperless = {
@@ -38,6 +42,8 @@ in
     environmentFile = config.sops.templates."paperless.env".path;
   };
   systemd.services.paperless-web.after = [ "tailscale-online.service" ];
+
+  services.gotenberg.package = gotenberg;
 
   sops.groups.paperless = {
     id = "op://Private/bdrrieifx4gegwpuqcrbjbykq4/OAuth/Client ID";
