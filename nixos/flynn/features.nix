@@ -20,4 +20,5 @@
   "vesktop"
   "vscode"
   "zed"
+  "trackhands"
 ]
