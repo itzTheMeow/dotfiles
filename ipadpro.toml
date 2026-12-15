@@ -1,0 +1,24 @@
+[repository]
+repository = "opendal:sftp"
+password-file = "/var/jb/var/mobile/.rustic/pw"
+
+[repository.options]
+endpoint = "ssh://100.64.0.3:13097"
+user = "sf"
+key = "/var/jb/var/mobile/.rustic/key"
+root = "/Misc/Backups/Rustic/ipadpro"
+known_hosts_strategy = "add"
+
+[backup]
+host = "ipadpro"
+globs = [
+  "!.DS_Store",
+  "!.Trash-*",
+  "!Thumbs.db",
+  "!/dev",
+  "!/tmp",
+  "!/private/var/root/Library/Caches",
+]
+
+[[backup.snapshots]]
+sources = ["/"]
