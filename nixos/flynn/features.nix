@@ -17,8 +17,8 @@
   "siyuan"
   "thunderbird"
   "timefinder"
+  "trackhands"
   "vesktop"
   "vscode"
   "zed"
-  "trackhands"
 ]
