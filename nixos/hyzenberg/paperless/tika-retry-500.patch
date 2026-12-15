@@ -1,0 +1,18 @@
+--- a/src/paperless/parsers/tika.py
++++ b/src/paperless/parsers/tika.py
+@@ -249,10 +249,13 @@
+                     document_path,
+                     mime_type,
+                 )
+-            except httpx.HTTPStatusError as err:
++            except Exception as err:
+                 # Workaround https://issues.apache.org/jira/browse/TIKA-4110
+                 # Tika fails with some files as multi-part form data
+-                if err.response.status_code == httpx.codes.INTERNAL_SERVER_ERROR:
++                # tika_client raises its own HttpStatusError (not an
++                # httpx.HTTPStatusError), so probe the response attribute
++                # instead of matching on the httpx exception type.
++                if getattr(getattr(err, "response", None), "status_code", None) == httpx.codes.INTERNAL_SERVER_ERROR:
+                     parsed = self._tika_client.tika.as_text.from_buffer(
+                         document_path.read_bytes(),
+                         mime_type,

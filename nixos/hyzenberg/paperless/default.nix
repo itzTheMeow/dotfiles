@@ -10,6 +10,14 @@ let
   # gotenberg 9 doesnt work with paperless
   # TODO:pr https://github.com/NixOS/nixpkgs/issues/598858
   gotenberg = (import inputs.nixpkgs-2605 { system = pkgs.stdenv.hostPlatform.system; }).gotenberg;
+  # The TIKA-4110 fallback (retry non-multipart on a Tika 500 for some
+  # documents, eg. certain .odt) is dead code: it catches
+  # httpx.HTTPStatusError but tika_client raises its own HttpStatusError,
+  # so the raw-PUT retry never runs. Patched locally; TODO:pr once an
+  # upstream paperless-ngx issue/PR exists (add link here).
+  paperlessPatched = pkgs.paperless-ngx.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./tika-retry-500.patch ];
+  });
 in
 {
   apps.paperless = {
@@ -23,7 +31,7 @@ in
 
   services.paperless = {
     enable = true;
-    package = pkgs.paperless-ngx;
+    package = paperlessPatched;
     address = app.ip;
     inherit (app) domain port;
 
