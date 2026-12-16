@@ -172,6 +172,14 @@ let
       name = "hackulous"; # synthetic archive repo, served by ./hackulous
       url = "https://${subdomain}.${xelib.domain}/__synthetic_hackulo.us";
     }
+    {
+      name = "skyglow";
+      url = "https://cydia.skyglow.es";
+    }
+    {
+      name = "rousseaddict";
+      url = "https://cydia.rousseaddict.online";
+    }
   ]
   # procursus has no toplevel Release a bunch of different dists
   ++ [
