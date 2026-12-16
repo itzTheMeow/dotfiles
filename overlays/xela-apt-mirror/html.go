@@ -133,7 +133,7 @@ body.dark .ver{border-top-color:#383c46}
 // appButtonsHTML renders the Cydia/Sileo/Zebra "open source" button row;
 // icons come from /assets/apps/ (copied there by the service unit)
 func appButtonsHTML(mirror string) string {
-	cydia := "cydia://url/https://cydia.saurik.com/api/share#?source=" + mirror + "/"
+	cydia := "cydia://url/http://cydia.saurik.com/api/share#?source=" + mirror + "/"
 	sileo := "sileo://source/" + mirror
 	zebra := "zbra://sources/add/" + mirror
 	var b strings.Builder
@@ -167,6 +167,10 @@ func renderLandingHTML(data LandingData) string {
 	b.WriteString(`</style></head><body><div class="page">`)
 	b.WriteString(`<h1>iOS APT Mirrors</h1>`)
 	b.WriteString(`<p class="muted center">Archives of legacy iOS repositories, synced daily.</p>`)
+	// protocol-relative link so it follows the page scheme (http visitors keep
+	// http): OSS nginx allows a single sub_filter per context and the https
+	// mirror-host rewrite already owns it
+	b.WriteString(`<div class="box"><div class="row">Pages won't load on old iOS? Install Hanabi's <a href="//tlsroot.litten.ca/">updated root CAs</a> for legacy devices.</div></div>`)
 
 	var versions int
 	var logical int64

@@ -204,6 +204,15 @@ in
     locations."/".extraConfig = ''
       autoindex on;
       index index.html;
+      # scheme follow: plain-http visitors get http links everywhere. The
+      # generated pages bake absolute https self-URLs (hrefs, sileo://source/,
+      # zbra://, cydia source= param, search.json repos map); OSS nginx allows
+      # a single sub_filter per context, and every self-URL contains this one
+      # host string. The tlsroot link is protocol-relative, so it flips on its
+      # own; the cydia:// share endpoint is baked http by the mirror tool.
+      sub_filter 'https://${subdomain}.${xelib.domain}' 'http://${subdomain}.${xelib.domain}';
+      sub_filter_once off;
+      sub_filter_types application/json;
     '';
   };
 
