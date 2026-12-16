@@ -116,8 +116,10 @@ let
       # a throwaway; the client p12's export password is likewise a throwaway
       # but MUST be embedded as the pkcs12 payload's Password key — a missing
       # Password key makes iOS prompt "password for certificate (null)" at
-      # install time (if an old iOS ever refuses the modern AES p12 format, regenerate
-      # both with -legacy)
+      # install time. The export also uses legacy PBE (3DES + SHA-1 MAC):
+      # openssl 3's default PBES2/AES-256 p12 is rejected by iOS 10-era
+      # Apple keychains, which report it as an incorrect password
+      # (if that legacy path is ever refused too, drop -keypbe/-certpbe/-macalg)
       openssl pkcs12 -export -name ipad4-gateway \
         -inkey "$IPSEC_CONFDDIR"/private/server.key.pem \
         -in "$IPSEC_CONFDDIR"/certs/server.crt \
@@ -127,6 +129,7 @@ let
         -inkey "$IPSEC_CONFDDIR"/private/client.key.pem \
         -in "$IPSEC_CONFDDIR"/certs/client.crt \
         -certfile "$IPSEC_CONFDDIR"/certs/ca.crt \
+        -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
         -passout pass:ipad4clip12 -out "$IPSEC_CONFDDIR"/private/ipad4-client.p12
       chmod 600 "$IPSEC_CONFDDIR"/private/*
       ipsec pk12util -i /tmp/server.p12 -W ipad4srvp12
