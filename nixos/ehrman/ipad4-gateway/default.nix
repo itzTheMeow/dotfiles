@@ -136,7 +136,13 @@ let
       ipsec certutil -M -n "${caCn}" -t "CT,,"
     fi
 
-    cp ${ipsecConf} "$IPSEC_CONF"
+    # left is pinned to the container's eth0 IP, NOT %defaultroute: the
+    # exit-node routing (rule 5270 -> table 52 -> default via tailscale0)
+    # makes %defaultroute orient the conns onto tailscale0 when the sidecar's
+    # interface is up before pluto orients, and then the DNAT'd IKE packets
+    # arriving on eth0 find no connection ("no connection has been authorized")
+    LEFTADDR=$(ip -4 -o addr show dev eth0 | awk '{print $4}' | cut -d/ -f1)
+    sed "s|@LEFTADDR@|$LEFTADDR|g" ${ipsecConf} > "$IPSEC_CONF"
     printf ': PSK "%s"\n' "$IPSEC_PSK" > "$CONFIG"/ipsec.secrets
     printf '%s:%s:%s\n' \
       "$XAUTH_USERNAME" "$(openssl passwd -6 "$XAUTH_PASSWORD")" ipad4-psk \
@@ -276,7 +282,7 @@ let
     conn ipad4-psk
       keyexchange=ikev1
       authby=secret
-      left=%defaultroute
+      left=@LEFTADDR@
       # iOS 6 force-tunnels everything (proposes 0.0.0.0/0 regardless of any
       # pushed split), so this conn must be a full tunnel or the client's
       # non-tailnet packets die on the inbound xfrm policy check
@@ -316,7 +322,7 @@ let
       authby=rsasig
       leftcert=ipad4-gateway
       leftsendcert=always
-      left=%defaultroute
+      left=@LEFTADDR@
       leftsubnet=${tailnetPrefix}
       leftupdown=${updown}
       right=%any
