@@ -20,6 +20,7 @@ in
     domain = "openweb.xela";
     port = 12093;
     enableProxy = true;
+    allowedHosts = [ "ipad4" ];
 
     name = "Open WebUI";
     description = "AI Interface";

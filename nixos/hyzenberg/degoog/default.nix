@@ -26,6 +26,7 @@ in
     port = 64335;
     enableProxy = true;
     details.valkeyPort = 64336;
+    allowedHosts = [ "ipad4" ];
 
     description = "Private Search";
     icon = "sh-degoog";

@@ -15,7 +15,10 @@ in
     domain = "plex.xela";
     port = 32400;
     enableProxy = true;
-    allowedHosts = [ "brayden" ];
+    allowedHosts = [
+      "brayden"
+      "ipad4"
+    ];
     details.publicDomain = "plex.${xelib.domain}";
 
     description = "Media Server";

@@ -12,7 +12,10 @@ in
       #TODO: public domain
       publicDomain = "fin.xela.codes";
     };
-    allowedHosts = [ "brayden" ];
+    allowedHosts = [
+      "brayden"
+      "ipad4"
+    ];
 
     description = "Movies & TV";
   };
