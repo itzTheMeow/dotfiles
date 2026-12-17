@@ -49,7 +49,7 @@ let
       ];
     };
     ipad4.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHka5ed13UZzVbDEM8B2Om9tUqw+ZMYzcQqmVHNgTEra"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYMt46QRS+TQVsO90VUr5dtwFL6fTRrhfRQ7RdQqY01"
     ];
   };
   # dotfiles' default machine entries - gated wholesale by `ssh.useDefaults`
