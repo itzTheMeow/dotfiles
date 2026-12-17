@@ -323,7 +323,11 @@ let
       leftcert=ipad4-gateway
       leftsendcert=always
       left=@LEFTADDR@
-      leftsubnet=${tailnetPrefix}
+      # iOS 10 force-tunnels everything too (proposes 0.0.0.0/0===10.60.0.1
+      # regardless of any pushed split, and never requests CISCO_SPLIT_INC, so
+      # libreswan pushes no split info): this conn must be a full tunnel or
+      # world-bound return traffic dies on the outbound xfrm policy check
+      leftsubnet=0.0.0.0/0
       leftupdown=${updown}
       right=%any
       rightaddresspool=${vpnPoolIp}
@@ -334,7 +338,6 @@ let
       modecfgpull=yes
       xauthby=alwaysok
       cisco-unity=yes
-      cisco-split=yes
       modecfgdns=${gatewayDns}
       fragmentation=yes
       pfs=no
@@ -379,7 +382,9 @@ let
   # paths / names
   stateDir = "/var/lib/ipad4-gateway";
   # hardcoded tailnet prefix (matches headscale default; not parameterised because
-  # config.services.headscale.settings.ip_prefixes is freeform YAML)
+  # config.services.headscale.settings.ip_prefixes is freeform YAML). Used by the
+  # dnsmasq reverse/forward zones for tunnel clients; the VPN conns are full
+  # tunnels (iOS force-tunnels everything), so no conn references it.
   tailnetPrefix = "100.64.0.0/10";
   tailscaleContainer = "ipad4-gateway-tailscale";
   tailscaleImage = "tailscale/tailscale:v1.98.4";
