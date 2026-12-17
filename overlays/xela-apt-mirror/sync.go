@@ -867,6 +867,17 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 				updated[p] = out
 			}
 		}
+		// a fetched body that failed verification must not clobber a stored
+		// copy that does verify: dead upstreams redirect their old data
+		// paths to web pages while the frozen Release still lists the
+		// originals, and overwriting would trade good data for garbage
+		// (apt fails closed on the Release checksums either way)
+		if ri.HasChecksums && !verified[p] && isIndexPath(p) &&
+			verifyIndexFile(filepath.Join(repoDir, filepath.FromSlash(c)), ri.Entries[p]) {
+			logger.Printf("index %s fetch unverifiable; keeping verified mirror copy", p)
+			mirrored[p] = true
+			continue
+		}
 		if err := writeAtomic(filepath.Join(repoDir, c), body); err != nil {
 			logger.Printf("write index %s: %v", p, err)
 			man.Error = err.Error()
@@ -874,6 +885,15 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 			return man
 		}
 		if isIndexPath(p) {
+			mirrored[p] = true
+		}
+	}
+	// dead-upstream repair: rebuild index variants from verified siblings
+	// (see reconstructIndexes). Skipped when the external-URL Filename
+	// rewrite is active — reconstructed bodies bypass that rewrite, so
+	// mixing them into a rewritten repo would pair inconsistent indexes
+	if !rewrittenEnabled {
+		for p := range reconstructIndexes(repoDir, distRel, ri, fetched, verified, logger) {
 			mirrored[p] = true
 		}
 	}
@@ -910,6 +930,37 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 		man.Error = err.Error()
 		finish(statusFailed)
 		return man
+	}
+
+	// flat-index shim for URL-scheme add flows: Zebra's zbra://sources/add
+	// special-cases a fixed upstream-host list and adds every other source
+	// as a flat repo ("deb <url> ./"), verifying by probing
+	// <url>/Packages{,.gz,.bz2,.xz,.lzma} — paths dists-layout mirrors do
+	// not have, so the add reported 404. Serve a merged plain Packages
+	// (+ gzip) at the repo root, built from this sync's verified indexes;
+	// root files are not listed in the Release checksums so nothing signed
+	// is touched, and root-relative Filename fields work on both schemes.
+	// Skipped when the external-URL Filename rewrite is active, for the
+	// same reason as reconstructIndexes: the merged bodies carry upstream
+	// Filenames that bypass the rewrite, so a rewritten repo would serve
+	// flat clients links inconsistent with its dists indexes
+	if distRel != "" && !rewrittenEnabled {
+		flat, n := buildFlatIndex(fetched, verified)
+		if n > 0 {
+			if err := writeAtomic(filepath.Join(repoDir, "Packages"), flat); err != nil {
+				// the dists tree is already written and serving; a failed
+				// shim write must not fail the whole sync
+				logger.Printf("write flat index: %v", err)
+				man.Error = err.Error()
+			} else {
+				if gz := gzipIndex(flat); gz != nil {
+					if err := writeAtomic(filepath.Join(repoDir, "Packages.gz"), gz); err != nil {
+						logger.Printf("write flat index.gz: %v", err)
+					}
+				}
+				logger.Printf("flat index: %d package stanzas", n)
+			}
+		}
 	}
 
 	man.Updated = formatTime(now)
