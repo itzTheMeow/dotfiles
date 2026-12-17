@@ -821,6 +821,25 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 			}
 		}
 	}
+	// package-manager icon at the mirror root: flat clients (Zebra's
+	// zbra://sources/add) probe <url>/CydiaIcon.png, which dists-layout
+	// mirrors would otherwise 404. Prefer the upstream repo-root icon when
+	// reachable, else the dists-stored copy; non-PNG bodies are skipped
+	if distRel != "" {
+		var icon []byte
+		if body, _, err := f.Fetch(joinRawURL(baseURL, "CydiaIcon.png")); err == nil && isPNG(body) {
+			icon = body
+		}
+		if icon == nil && isPNG(extras["CydiaIcon.png"]) {
+			icon = extras["CydiaIcon.png"]
+		}
+		if icon != nil {
+			if err := writeAtomic(filepath.Join(repoDir, "CydiaIcon.png"), icon); err != nil {
+				// non-critical: the dists copy keeps serving
+				logger.Printf("write root CydiaIcon.png: %v", err)
+			}
+		}
+	}
 	// external-URL Filename support: the mirrored index copies get their
 	// external Filename lines rewritten to canonical pool paths (only for
 	// repos confirmed unsigned — both InRelease and Release.gpg 404'd, see
@@ -953,9 +972,19 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 				logger.Printf("write flat index: %v", err)
 				man.Error = err.Error()
 			} else {
+				flatFiles := map[string][]byte{"Packages": flat}
 				if gz := gzipIndex(flat); gz != nil {
 					if err := writeAtomic(filepath.Join(repoDir, "Packages.gz"), gz); err != nil {
 						logger.Printf("write flat index.gz: %v", err)
+					} else {
+						flatFiles["Packages.gz"] = gz
+					}
+				}
+				// flat Release shim: title metadata + real checksums of the
+				// root files (see synthesizeFlatRelease); non-critical
+				if rel := synthesizeFlatRelease(ri, flatFiles); rel != nil {
+					if err := writeAtomic(filepath.Join(repoDir, "Release"), rel); err != nil {
+						logger.Printf("write flat Release: %v", err)
 					}
 				}
 				logger.Printf("flat index: %d package stanzas", n)

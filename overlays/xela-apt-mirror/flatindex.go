@@ -11,11 +11,20 @@ package main
 // here gives those probes (and flat clients generally) a real, merged index.
 
 import (
+	"bytes"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+var pngMagic = []byte("\x89PNG\r\n\x1a\n")
+
+// isPNG guards icon shims: dead upstreams happily serve 200 HTML pages at
+// icon paths, and a garbage root icon is worse than none
+func isPNG(b []byte) bool {
+	return len(b) >= len(pngMagic) && bytes.Equal(b[:len(pngMagic)], pngMagic)
+}
 
 // splitStanzas splits an apt index body into stanza texts (fields, separated
 // by a blank line), normalizing CRLF. A stanza's terminating blank line is
@@ -162,6 +171,56 @@ func reconstructIndexes(repoDir, distRel string, ri *ReleaseInfo, fetched map[st
 		}
 	}
 	return stored
+}
+
+// synthesizeFlatRelease builds a root-level Release for flat clients. Zebra
+// probes <url>/Release after its InRelease fallback and reads Origin/Label
+// for the source title; without it the refresh reports a 404 and the source
+// shows its URL as the name. Fields carry over from the verified dists
+// Release, and the checksum sections describe the actual root flat files —
+// real sums, never invented. The file is deliberately unsigned and no root
+// InRelease is written: an unsigned InRelease makes apt error out, while the
+// InRelease-404 → Release → Release.gpg-absent chain is Zebra's graceful
+// unsigned path (and apt dists clients never see this file at all).
+func synthesizeFlatRelease(ri *ReleaseInfo, flat map[string][]byte) []byte {
+	fields := []struct{ key, val string }{
+		{"Origin", ri.Get("origin")},
+		{"Label", ri.Get("label")},
+		{"Suite", ri.Get("suite")},
+		{"Version", ri.Get("version")},
+		{"Codename", ri.Get("codename")},
+		{"Date", ri.Get("date")},
+		{"Architectures", ri.Get("architectures")},
+		{"Components", ri.Get("components")},
+		{"Description", ri.Get("description")},
+	}
+	var b strings.Builder
+	for _, f := range fields {
+		if f.val == "" {
+			continue
+		}
+		b.WriteString(f.key + ": " + f.val + "\n")
+	}
+	for _, sec := range []struct{ header, algo string }{
+		{"MD5Sum:", "md5sum"},
+		{"SHA1:", "sha1"},
+		{"SHA256:", "sha256"},
+		{"SHA512:", "sha512"},
+	} {
+		var lines []string
+		for _, name := range sortedKeys(flat) {
+			lines = append(lines, " "+checksumHex(sec.algo, flat[name])+" "+
+				itoa(int64(len(flat[name])))+" "+name)
+		}
+		if len(lines) == 0 {
+			continue
+		}
+		b.WriteString("\n" + sec.header + "\n")
+		for _, l := range lines {
+			b.WriteString(l + "\n")
+		}
+	}
+	return []byte(b.String())
 }
 
 // siblingDecoded resolves a reconstruction source for one index variant: a

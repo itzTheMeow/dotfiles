@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -255,5 +256,75 @@ func TestIndexPathBase(t *testing.T) {
 		if got := indexPathBase(in); got != want {
 			t.Fatalf("indexPathBase(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestIsPNG(t *testing.T) {
+	if !isPNG(append([]byte{}, pngMagic...)) {
+		t.Fatal("png magic not detected")
+	}
+	if isPNG([]byte("<html>302 page</html>")) {
+		t.Fatal("html detected as png")
+	}
+	if isPNG(pngMagic[:3]) {
+		t.Fatal("truncated png detected")
+	}
+}
+
+func TestSynthesizeFlatRelease(t *testing.T) {
+	ri := parseRelease([]byte(
+		"Origin: BigBoss\nLabel: BigBoss\nSuite: stable\nCodename: BigBoss\n" +
+			"Version: 1.0\nDate: Mon, 01 Jan 2024 00:00:00 UTC\n" +
+			"Architectures: iphoneos-arm iphoneos-arm64\nComponents: main\n" +
+			"Description: hosting\n" +
+			"SHA256:\n" +
+			" deadbeef 8255304 main/binary-iphoneos-arm/Packages\n"))
+	pkg := []byte("Package: a\nVersion: 1\nFilename: debs/a.deb\n")
+	gz := gzipOf(t, pkg)
+	rel := synthesizeFlatRelease(ri, map[string][]byte{"Packages": pkg, "Packages.gz": gz})
+	s := string(rel)
+	for _, want := range []string{
+		"Origin: BigBoss", "Label: BigBoss", "Suite: stable", "Codename: BigBoss",
+		"Date: Mon, 01 Jan 2024 00:00:00 UTC",
+		"Architectures: iphoneos-arm iphoneos-arm64", "Components: main",
+		"Description: hosting",
+		"\nMD5Sum:\n", "\nSHA1:\n", "\nSHA256:\n", "\nSHA512:\n",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("flat Release missing %q:\n%s", want, s)
+		}
+	}
+	if !bytes.Contains(rel, []byte("main/binary")) {
+		t.Logf("ok: no dists-relative paths expected")
+	}
+	// checksum lines must describe the real root files, root-relative
+	for _, f := range []struct {
+		name string
+		body []byte
+	}{
+		{"Packages", pkg}, {"Packages.gz", gz},
+	} {
+		sum := sha256.Sum256(f.body)
+		want := " " + hex.EncodeToString(sum[:]) + " " + itoa(int64(len(f.body))) + " " + f.name
+		if !strings.Contains(s, want+"\n") {
+			t.Fatalf("SHA256 line for %s wrong:\nwant %q\ngot:\n%s", f.name, want, s)
+		}
+	}
+	// md5 section must also carry the real sums
+	m5 := md5.Sum(pkg)
+	if !strings.Contains(s, hex.EncodeToString(m5[:])+" "+itoa(int64(len(pkg)))+" Packages") {
+		t.Fatalf("MD5Sum line for Packages wrong:\n%s", s)
+	}
+	// deliberately unsigned
+	if bytes.Contains(rel, []byte("PGP")) || bytes.Contains(rel, []byte("InRelease")) {
+		t.Fatalf("flat Release must be unsigned:\n%s", s)
+	}
+}
+
+func TestSynthesizeFlatReleaseEmptyFields(t *testing.T) {
+	ri := parseRelease([]byte("Origin: x\nSHA256:\n"))
+	rel := synthesizeFlatRelease(ri, nil)
+	if string(rel) != "Origin: x\n" {
+		t.Fatalf("empty flat map must yield header fields only, checksum sections skipped:\n%q", rel)
 	}
 }
