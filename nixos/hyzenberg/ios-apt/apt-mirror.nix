@@ -202,6 +202,8 @@ let
         "1700"
         "1800"
       ];
+  # private root CA served from the mirror site root
+  rootCA = ../../_common/root_ca.crt;
   subdomain = "apt-mirrors";
 in
 {
@@ -249,6 +251,10 @@ in
       ExecStartPre = [
         "${pkgs.coreutils}/bin/mkdir -p ${dataDir}/assets/apps"
         "${pkgs.coreutils}/bin/cp -f ${appIcons}/cydia.png ${appIcons}/sileo.png ${appIcons}/zebra.png ${dataDir}/assets/apps/"
+        # private root CA served from the site root; the link on the landing
+        # page is relative so it follows the page scheme. Safe from the
+        # mirror's sweep: it only removes non-config repo *directories*.
+        "${pkgs.coreutils}/bin/cp -f ${rootCA} ${dataDir}/xela-codes-root-ca.crt"
       ];
       ExecStart = "${mirror}/bin/xela-apt-mirror --config ${mirrorConfig}";
       User = "apt-mirror";

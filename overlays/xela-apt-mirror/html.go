@@ -170,7 +170,7 @@ func renderLandingHTML(data LandingData) string {
 	// protocol-relative link so it follows the page scheme (http visitors keep
 	// http): OSS nginx allows a single sub_filter per context and the https
 	// mirror-host rewrite already owns it
-	b.WriteString(`<div class="box"><div class="row">Pages won't load on old iOS? Install Hanabi's <a href="//tlsroot.litten.ca/">updated root CAs</a> for legacy devices.</div></div>`)
+	b.WriteString(`<div class="box"><div class="row">Pages won't load on old iOS? Install Hanabi's <a href="//tlsroot.litten.ca/">updated root CAs</a> for legacy devices.</div><div class="row">Private root CA (xela.codes Network): <a href="/xela-codes-root-ca.crt">xela-codes-root-ca.crt</a> — my own CA, not a public trust root</div></div>`)
 
 	var versions int
 	var logical int64
