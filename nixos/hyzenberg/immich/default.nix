@@ -13,6 +13,7 @@ let
     "/share/"
     "/_app"
     # static files
+    "/service-worker.js"
     "/favicon.ico"
     "/favicon.png"
     "/favicon-16.png"
