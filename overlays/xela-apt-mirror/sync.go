@@ -943,6 +943,18 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 				}
 			}
 		}
+		// flat shim files written by an earlier sync (dists-layout repos
+		// only — a flat repo's root Packages/Release are genuine mirrored
+		// upstream files): the rewrite is active now, so the merged bodies
+		// carry Filenames the rewrite would bypass; stale copies would
+		// keep serving dead package lists
+		if distRel != "" {
+			for _, p := range []string{"Packages", "Packages.gz", "Release"} {
+				if err := os.Remove(filepath.Join(repoDir, p)); err != nil && !os.IsNotExist(err) {
+					logger.Printf("remove stale flat %s: %v", p, err)
+				}
+			}
+		}
 	}
 	if err := writeAtomic(filepath.Join(repoDir, filepath.FromSlash(fileRel("Release"))), relFinal); err != nil {
 		logger.Printf("write Release: %v", err)
@@ -976,16 +988,16 @@ func syncOne(cfg *Config, repo RepoConfig, now time.Time) *RepoManifest {
 				if gz := gzipIndex(flat); gz != nil {
 					if err := writeAtomic(filepath.Join(repoDir, "Packages.gz"), gz); err != nil {
 						logger.Printf("write flat index.gz: %v", err)
+						man.Error = err.Error()
 					} else {
 						flatFiles["Packages.gz"] = gz
 					}
 				}
 				// flat Release shim: title metadata + real checksums of the
 				// root files (see synthesizeFlatRelease); non-critical
-				if rel := synthesizeFlatRelease(ri, flatFiles); rel != nil {
-					if err := writeAtomic(filepath.Join(repoDir, "Release"), rel); err != nil {
-						logger.Printf("write flat Release: %v", err)
-					}
+				if err := writeAtomic(filepath.Join(repoDir, "Release"), synthesizeFlatRelease(ri, flatFiles)); err != nil {
+					logger.Printf("write flat Release: %v", err)
+					man.Error = err.Error()
 				}
 				logger.Printf("flat index: %d package stanzas", n)
 			}
