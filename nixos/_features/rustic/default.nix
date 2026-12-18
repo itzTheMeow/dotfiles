@@ -218,9 +218,9 @@ let
         snapid=$(${rustic} -P backblaze snapshots latest --json | jq -r '.[0].snapshots[0].id[0:8]' 2>/dev/null || true)
         # glacier check is structure-only: the cold bucket is DEEP_ARCHIVE, so
         # reading data would mean thawing archive objects
-        run_step "Backblaze Check" "backblaze repository check" ${rustic} -P backblaze check ${tripCheckArgs}
+        run_step "Backblaze Check" "backblaze repository check" ${rustic} -P backblaze check --no-cache ${tripCheckArgs}
         run_step Copy "copy to glacier" ${rustic} -P backblaze copy
-        run_step "Glacier Check" "glacier repository check" ${rustic} -P glacier check
+        run_step "Glacier Check" "glacier repository check" ${rustic} -P glacier check --no-cache
 
         # hours-long trips: render as 2h13m once past the hour mark
         if [ "$SECONDS" -ge 3600 ]; then
