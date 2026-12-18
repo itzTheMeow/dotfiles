@@ -12,6 +12,7 @@
   fetchPnpmDeps,
   fetchurl,
   glib-networking,
+  gst_all_1,
   lib,
   libayatana-appindicator,
   nodejs,
@@ -84,6 +85,9 @@ stdenv.mkDerivation (finalAttrs: {
     glib-networking
     libayatana-appindicator
     webkitgtk_4_1
+    gst_all_1.gst-plugins-base
+    gst_all_1.gst-plugins-good
+    gst_all_1.gst-plugins-bad
   ];
 
   buildAndTestSubdir = "src-tauri";
@@ -127,6 +131,6 @@ stdenv.mkDerivation (finalAttrs: {
     changelog = "https://github.com/cacoos/trackhands/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.mit;
     inherit (cargo-tauri.hook.meta) platforms;
-    mainProgram = "TrackHands";
+    mainProgram = "trackhands";
   };
 })
