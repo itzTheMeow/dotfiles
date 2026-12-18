@@ -283,7 +283,6 @@ let
         rm -f "$STATE/last-count" "$STATE/stall-streak"
         exit 0
       fi
-      echo "$STATUS_OUT"
 
       # find a proxy whose IP YouTube currently accepts for metadata
       PROXY=""
@@ -366,6 +365,9 @@ in
       Type = "oneshot";
       User = host.username;
       ExecStart = "${wrapper}/bin/ytdl-sub-update";
+      # ytdl-sub writes its .ytdl-sub-lock into the cwd; the systemd default
+      # (/) isn't writable by this user
+      WorkingDirectory = stateDir;
       # each restart re-probes and re-picks a random exit-node IP; flagged IPs
       # need time to cool off, so don't retry too hot
       Restart = "on-failure";
