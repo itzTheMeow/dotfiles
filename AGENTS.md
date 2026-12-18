@@ -108,6 +108,18 @@ NixOS configuration for personal machines.
 - Package update tracking: `trackPackages` options (`modules/track-packages.nix`, auto-derives the tracked list, lazily — zero rebuild cost) + `xela-outdated` (`overlays/xela-outdated/`, `nx outdated`) report each package's OURS/TIP vs its own branch's upstream tip (unstable = explicitly pinned from `pkgs.unstable`). It runs one `nix eval` process per host because a single full-fleet eval OOMs 11GB machines.
 - Network hostname might not always match system hostname. For exmaple `meow-pc` is the override network hostname for flynn, `tv2` is the one for pete.
 - **A config-dependent `lib.mkMerge` contents list in an unmatched merge position causes infinite recursion.** The module walk enumerates `mkMerge` contents to collect option paths, so anything whose _contents list_ (not just values) derives from `config` — e.g. `mkMerge (map f config.foo)` at a top-level/unevaluated position — re-enters the config argument while `checked` (which forces `merged.unmatchedDefns`) is computing. Config-derived _values_ under statically-known paths are fine. Fix: fold into a single attrset value under a static path (e.g. `builtins.listToAttrs`), see `nixos/_common/ssh.nix`'s `machineSecrets`.
+- **ytdl-sub config schema traps** (see `nixos/hyzenberg/ytdlsub`): subscription
+  files are bare nested keys — no `subscriptions:` wrapper and no top-level
+  `overrides:` (use `__preset__:`); a subscription that sets variables (e.g.
+  `s01_url`) needs the `~` prefix (override mode); numeric `ytdl_options` must be
+  bare YAML numbers (quoted strings leak into yt-dlp as strings and crash
+  comparisons like `sleep_interval`); the `TV Show Collection` presets bake in
+  date-based episode ordering — compose a custom preset with
+  `season_by_collection__episode_by_playlist_index` for playlist-position
+  numbering (the preset caps seasons at 40; urls per season are unbounded).
+  When generating YAML from Nix, build lines with explicit `\n`
+  double-quoted strings: mixing ''-literal indentation stripping with nested
+  generators silently misindents the output.
 - **A timer-triggered oneshot unit stuck in "activating" silently swallows every
   timer fire.** While ExecStart is running, timer elapses enqueue start jobs that
   no-op against the already-activating unit — the job never restarts. Bound
