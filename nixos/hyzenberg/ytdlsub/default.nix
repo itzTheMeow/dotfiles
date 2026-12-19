@@ -335,6 +335,51 @@ let
         }
       ];
     };
+    "YouTube-SSundee-MeatCastle" = {
+      title = "Meat Castle";
+      genre = "Gaming";
+      expectedEpisodes = 29;
+      channel = "SSundee";
+      year = "2013";
+      premiered = "2013-12-21";
+      enddate = "2014-07-20";
+      seasons = [
+        {
+          name = "Meat Castle";
+          urls = [ "https://www.youtube.com/playlist?list=PLjlpl840iASU2d7OtBLil5fCI9Ooy_-GD" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-BloodNBones" = {
+      title = "Blood N Bones";
+      genre = "Gaming";
+      expectedEpisodes = 38;
+      channel = "SSundee";
+      year = "2014";
+      premiered = "2014-04-21";
+      enddate = "2014-12-16";
+      seasons = [
+        {
+          name = "Blood N Bones";
+          urls = [ "https://www.youtube.com/playlist?list=PLAlkV4yoR7njDU2VFTSJqJInxNjQeebVt" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-CrashLanding" = {
+      title = "Crash Landing";
+      genre = "Gaming";
+      expectedEpisodes = 15;
+      channel = "SSundee";
+      year = "2014";
+      premiered = "2014-09-05";
+      enddate = "2014-12-18";
+      seasons = [
+        {
+          name = "Crash Landing";
+          urls = [ "https://www.youtube.com/playlist?list=PLAlkV4yoR7nhYyDzi43XGNMUiRL4v0Guu" ];
+        }
+      ];
+    };
   };
   # ehrman's `apps.mullvad-exit-nodes.details.basePorts.socks5`, folded across
   # hosts via xelib.apps (same accessor trawl/degoog use on this host)
@@ -478,7 +523,6 @@ let
         # would otherwise be a regex char class and never match its own tag)
         grep -qF "<studio>YouTube</studio>" "$f" || sed -i "s|</tvshow>|  <studio>YouTube</studio>\n</tvshow>|" "$f"
         if [ -n "$channel" ]; then
-          grep -qF "<studio>$channel</studio>" "$f" || sed -i "s|</tvshow>|  <studio>$channel</studio>\n</tvshow>|" "$f"
           grep -qF "<type>Creator</type>" "$f" || sed -i "s|</tvshow>|  <actor><name>$channel</name><type>Creator</type></actor>\n</tvshow>|" "$f"
         fi
         if [ -n "$year" ]; then
