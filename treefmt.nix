@@ -29,6 +29,10 @@
             pattern = "**/xelib/**";
             attrs.sort = true;
           }
+          {
+            pattern = "nixos/hyzenberg/ytdlsub/default.nix";
+            attrs.sort = true;
+          }
         ];
         overrides = [
           {
