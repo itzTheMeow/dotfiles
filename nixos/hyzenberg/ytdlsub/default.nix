@@ -46,6 +46,17 @@ let
         # (tv_show_name defaults to the subscription name and drives both)
         output_options:
           output_directory: "{tv_show_directory}/{tv_show_folder_name_sanitized}"
+        # Jellyfin series metadata in tvshow.nfo: studios + air timeframe.
+        # Empty override defaults are skipped by the nfo_tags plugin, so shows
+        # without channel/year fields just omit these tags
+        output_directory_nfo_tags:
+          tags:
+            studio:
+              - "YouTube"
+              - "{tv_show_channel}"
+            year: "{tv_show_year}"
+            premiered: "{tv_show_premiered}"
+            enddate: "{tv_show_enddate}"
   '';
   defaultGenre = "YouTube";
   genres = lib.unique (map (k: shows.${k}.genre or defaultGenre) (lib.attrNames shows));
@@ -76,14 +87,25 @@ let
   mkShowYaml =
     showKey:
     let
+      seriesMeta = lib.concatStrings [
+        "      tv_show_channel: \"${show.channel or ""}\"\n"
+        "      tv_show_year: \"${show.year or ""}\"\n"
+        "      tv_show_premiered: \"${show.premiered or ""}\"\n"
+        "      tv_show_enddate: \"${show.enddate or ""}\"\n"
+      ];
       show = shows.${showKey};
     in
     # the attr key is the on-disk show folder and the wrapper's find target, so
     # it must be filesystem-safe and stable through ytdl-sub's "_sanitized"
     # (yt-dlp's sanitize_filename): keep it to this whitelist. Titles/names only
-    # need to stay YAML-safe (no quotes/backslashes).
+    # need to stay YAML-safe (no quotes/backslashes); channel also feeds the
+    # wrapper's sed injection, so it must be sed-safe.
     assert safeKey showKey;
     assert safeYamlStr "show title" (show.title or showKey);
+    assert safeSedStr "show channel" (show.channel or "");
+    assert safeSedStr "show year" (show.year or "");
+    assert safeSedStr "show premiered" (show.premiered or "");
+    assert safeSedStr "show enddate" (show.enddate or "");
     lib.throwIf (builtins.length show.seasons > 40)
       "show ${showKey} has more than 40 seasons (TV Show Collection preset limit)"
       (
@@ -91,6 +113,7 @@ let
           "    \"~${showKey}\":\n"
           "      tv_show_name: \"${show.title or showKey}\"\n"
           "      tv_show_folder_name: \"${showKey}\"\n"
+          seriesMeta
           (lib.concatImapStrings mkSeasonYaml show.seasons)
         ]
       );
@@ -107,10 +130,16 @@ let
   # - safeKey: the attr key becomes the on-disk show folder and the wrapper's
   #   find target; it must survive ytdl-sub's "_sanitized" (yt-dlp's
   #   sanitize_filename) unchanged, so restrict it to a safe whitelist
-  # - safeYamlStr: titles/names/urls go into double-quoted YAML strings (and
-  #   the wrapper's double-quoted bash), so quotes/backslashes/newlines are
-  #   forbidden there
+  # - safeYamlStr: titles/names/urls go into double-quoted YAML strings, so
+  #   quotes/backslashes/newlines are forbidden there
+  # - safeSedStr: channel/year/premiered/enddate additionally land in the
+  #   wrapper's sed replacements AND its double-quoted bash call lines, so
+  #   &, |, \ (sed) and $, ` (shell expansion) are forbidden too
   safeKey = s: builtins.match "[A-Za-z0-9 _-]+" s != null;
+  safeSedStr =
+    what: s:
+    assert safeYamlStr what s;
+    builtins.match "[^&|\\\\$`\r\n]*" s != null;
   safeYamlStr = what: s: builtins.match "[^\"\\\\\r\n]*" s != null;
   # single-quoted inside the wrapper's double-quoted ntfy message (keys are
   # safeKey-whitelisted, so no quoting chars can leak in)
@@ -120,6 +149,8 @@ let
   #   title            Jellyfin series title (NFO <title>; defaults to the key)
   #   genre            genre group / NFO <genre> (defaults to "YouTube")
   #   expectedEpisodes episode count the completion gate waits for
+  #   channel          studio/creator name (NFO <studio> + Creator person)
+  #   year/premiered/enddate  series air timeframe (NFO <year>/<premiered>/<enddate>)
   #   seasons          ordered list of { name, urls }; list position = season
   #                    number, urls are any yt-dlp URLs (playlists, channels,
   #                    watch links). Limit: ≤40 seasons (preset cap); urls per
@@ -133,6 +164,10 @@ let
       title = "SkyFactory";
       genre = "Gaming";
       expectedEpisodes = 164;
+      channel = "SSundee";
+      year = "2014";
+      premiered = "2014-08-10";
+      enddate = "2021-01-04";
       seasons = [
         {
           name = "SkyFactory";
@@ -160,6 +195,10 @@ let
       title = "Raft";
       genre = "Gaming";
       expectedEpisodes = 16;
+      channel = "SSundee";
+      year = "2020";
+      premiered = "2020-05-19";
+      enddate = "2022-07-28";
       seasons = [
         {
           name = "Raft";
@@ -188,6 +227,23 @@ let
         episode_title: "{trimmed_title}"
         # file_title default is "{title_sanitized}" (helpers/players.yaml _base)
         file_title: "{trimmed_title}"
+        # plot: full description, source url moved to the end
+        # (the preset default leads with the webpage_url)
+        episode_plot: >-
+          {
+            %concat(
+              description,
+              %unescape("\n"),
+              webpage_url
+            )
+          }
+        # per-show series metadata (tvshow.nfo studio/year/premiered/enddate +
+        # the wrapper's Creator person injection); empty values are skipped by
+        # the nfo_tags plugin
+        tv_show_channel: ""
+        tv_show_year: ""
+        tv_show_premiered: ""
+        tv_show_enddate: ""
         trimmed_title: >-
           {
             %strip(
@@ -269,6 +325,37 @@ let
         return 0
       }
 
+      # tvshow.nfo metadata the nfo_tags plugin can't emit: a Creator person
+      # needs nested <actor><name>/<type> XML. Idempotent; ytdl-sub rewrites
+      # tvshow.nfo whenever it processes entries, so re-ensure after every run.
+      # Values are safeSedStr-whitelisted, so the sed replacements are inert.
+      inject_meta() {
+        folder="$1"
+        channel="$2"
+        year="$3"
+        premiered="$4"
+        enddate="$5"
+        f="$TV/$folder/tvshow.nfo"
+        [ -f "$f" ] || return 0
+        # -F: interpolated values must match literally (a "[XYZ]" channel name
+        # would otherwise be a regex char class and never match its own tag)
+        grep -qF "<studio>YouTube</studio>" "$f" || sed -i "s|</tvshow>|  <studio>YouTube</studio>\n</tvshow>|" "$f"
+        if [ -n "$channel" ]; then
+          grep -qF "<studio>$channel</studio>" "$f" || sed -i "s|</tvshow>|  <studio>$channel</studio>\n</tvshow>|" "$f"
+          grep -qF "<type>Creator</type>" "$f" || sed -i "s|</tvshow>|  <actor><name>$channel</name><type>Creator</type></actor>\n</tvshow>|" "$f"
+        fi
+        if [ -n "$year" ]; then
+          grep -qF "<year>$year</year>" "$f" || sed -i "s|</tvshow>|  <year>$year</year>\n</tvshow>|" "$f"
+        fi
+        if [ -n "$premiered" ]; then
+          grep -qF "<premiered>$premiered</premiered>" "$f" || sed -i "s|</tvshow>|  <premiered>$premiered</premiered>\n</tvshow>|" "$f"
+        fi
+        if [ -n "$enddate" ]; then
+          grep -qF "<enddate>$enddate</enddate>" "$f" || sed -i "s|</tvshow>|  <enddate>$enddate</enddate>\n</tvshow>|" "$f"
+        fi
+        return 0
+      }
+
       # /mnt/tv must be the rclone mount, not the bare tmpfiles directory
       mountpoint -q "${tvDir}" || {
         echo "${tvDir} is not mounted (rclone mount not up yet)"
@@ -313,7 +400,12 @@ let
       RC=$?
       set -e
       echo "ytdl-sub exited with code $RC"
-
+      # metadata injection is best-effort: never let it die before the stall
+      # accounting below runs
+      ${lib.concatMapStrings (
+        k:
+        "      inject_meta \"${k}\" \"${shows.${k}.channel or ""}\" \"${shows.${k}.year or ""}\" \"${shows.${k}.premiered or ""}\" \"${shows.${k}.enddate or ""}\" || true\n"
+      ) (lib.attrNames shows)}
       echo "Episode status after run:"
       report_status
       echo "$STATUS_OUT"
