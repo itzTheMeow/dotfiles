@@ -30,7 +30,7 @@ let
     {
       virtualisation.oci-containers.containers = {
         ${gluetunContainer} = {
-          image = "qmcgaw/gluetun:v3.40.2";
+          image = "qmcgaw/gluetun:v3.41.4-rc2";
           autoStart = true;
           inherit extraOptions;
           capabilities.NET_ADMIN = true;
@@ -44,10 +44,8 @@ let
             WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL = "25s";
             FIREWALL_OUTBOUND_SUBNETS = "192.168.1.0/24,100.64.0.0/10,172.17.0.0/16";
             FIREWALL_INPUT_PORTS = "41641,3478,1080";
-            HEALTH_VPN_DURATION_INITIAL = "30s";
-            HEALTH_VPN_DURATION_ADDITION = "10s";
-            HEALTH_SUCCESS_WAIT_DURATION = "5s";
-          };
+          }
+          // (cfg.env or { });
           environmentFiles = [ config.sops.secrets."mullvad-exit-node-${cfg.name}".path ];
           ports = [
             "${toString tailscalePort}:41641/udp"

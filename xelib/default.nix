@@ -167,6 +167,14 @@ rec {
       name = "chicago";
       # 51642 53482 61232
     }
+    {
+      city = "Vancouver";
+      index = 3;
+      ip = "100.64.0.0";
+      name = "vancouver";
+      env.ISP = "techfutures";
+      # 51643 53483 61233
+    }
   ];
   # import globals
   globals = import ./globals.nix inputs;
