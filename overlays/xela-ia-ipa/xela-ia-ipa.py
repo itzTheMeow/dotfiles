@@ -379,6 +379,23 @@ def process_ipa(session, path, args, tmpdir):
     ident = fresh_identifier(ident)
     meta = describe(info, ident, args.collection)
 
+    subjects = list(
+        dict.fromkeys(
+            args.subject
+            + [
+                "ipa",
+                "ipaarchive",
+                "ios",
+                "apple",
+            ]
+            + (
+                ["64-bit", "32-bit"]
+                if info["arch"] == "64-bit, 32-bit"
+                else ([info["arch"]] if info["arch"] else [])
+            )
+        )
+    )
+
     files = [path]
     icon_path = None
     if icon:
@@ -393,6 +410,7 @@ def process_ipa(session, path, args, tmpdir):
         print(f"  title:        {meta['title']}")
         print(f"  arch:         {info['arch'] or 'unknown'}")
         print(f"  bundle id:    {info['bundleid']}")
+        print(f"  subjects:     {', '.join(subjects)}")
         print(f"  files:        {', '.join(os.path.basename(f) for f in files)}")
         print(f"  link:         {item_url(ident)}")
         return (os.path.basename(path), ident, "dry-run")
@@ -405,6 +423,7 @@ def process_ipa(session, path, args, tmpdir):
             "collection": args.collection,
             "title": meta["title"],
             "description": meta["description"],
+            "subject": subjects,
         },
         verbose=True,
     )
@@ -428,6 +447,12 @@ def main():
     )
     ap.add_argument("--no-icon", action="store_true", help="skip icon extraction")
     ap.add_argument("--prefix", default="", help="identifier prefix, e.g. 'xela-'")
+    ap.add_argument(
+        "--subject",
+        action="append",
+        default=[],
+        help="extra archive.org subject/tag (repeatable)",
+    )
     args = ap.parse_args()
 
     paths = list(
