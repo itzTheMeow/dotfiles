@@ -30,7 +30,7 @@ let
     {
       virtualisation.oci-containers.containers = {
         ${gluetunContainer} = {
-          image = "qmcgaw/gluetun:v3.41.4-rc2";
+          image = "qmcgaw/gluetun:3.41.4-rc2";
           autoStart = true;
           inherit extraOptions;
           capabilities.NET_ADMIN = true;
