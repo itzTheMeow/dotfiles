@@ -109,8 +109,6 @@ let
       # cannot be set inside a "~"-prefixed subscription dict - that whole dict
       # is overrides - so the slice flows through a variable instead.)
       playlistItems = show.playlistItems or "";
-      sliceOverride =
-        if playlistItems == "" then "" else "      playlist_items_slice: \"${playlistItems}\"\n";
       seriesMeta = lib.concatStrings [
         "      tv_show_channel: \"${show.channel or ""}\"\n"
         "      tv_show_year: \"${show.year or ""}\"\n"
@@ -118,6 +116,8 @@ let
         "      tv_show_enddate: \"${show.enddate or ""}\"\n"
       ];
       show = shows.${showKey};
+      sliceOverride =
+        if playlistItems == "" then "" else "      playlist_items_slice: \"${playlistItems}\"\n";
     in
     # the attr key is the on-disk show folder and the wrapper's find target, so
     # it must be filesystem-safe and stable through ytdl-sub's "_sanitized"
