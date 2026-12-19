@@ -14,12 +14,12 @@ final: prev: {
         nativeBuildInputs = [ makeBinaryWrapper ];
         meta = {
           description = "Upload iOS .ipa files to archive.org with metadata parsed from the IPA";
-          mainProgram = "xela-ia-ipa";
+          mainProgram = "ia-ipa";
         };
       }
       ''
-        install -Dm755 ${./xela-ia-ipa.py} $out/bin/xela-ia-ipa
-        wrapProgram $out/bin/xela-ia-ipa \
+        install -Dm755 ${./xela-ia-ipa.py} $out/bin/ia-ipa
+        wrapProgram $out/bin/ia-ipa \
           --prefix PATH : ${lib.makeBinPath [ pythonEnv ]}
       ''
   ) { };

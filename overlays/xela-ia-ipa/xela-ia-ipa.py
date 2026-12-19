@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""xela-ia-ipa: upload iOS .ipa files to archive.org as individual items.
+"""ia-ipa: upload iOS .ipa files to archive.org as individual items.
 
 Point it at one or more IPAs; each becomes its own archive.org item with
 metadata parsed from the IPA itself:
@@ -67,7 +67,9 @@ def parse_ipa(path, with_icon=True):
             or appdir[8:-5]
         )
         version = (
-            plist.get("CFBundleShortVersionString") or plist.get("CFBundleVersion") or ""
+            plist.get("CFBundleShortVersionString")
+            or plist.get("CFBundleVersion")
+            or ""
         )
         minos = plist.get("MinimumOSVersion") or ""
         bundleid = plist.get("CFBundleIdentifier") or ""
@@ -272,7 +274,10 @@ def normalize_cgbi_png(data):
     compressed = zlib.compress(bytes(body), 9)
     ihdr_out = struct.pack(b">IIBBBBB", w, h, depth, colortype, 0, 0, 0)
     return (
-        PNG_SIG + chunk(b"IHDR", ihdr_out) + chunk(b"IDAT", compressed) + chunk(b"IEND", b"")
+        PNG_SIG
+        + chunk(b"IHDR", ihdr_out)
+        + chunk(b"IDAT", compressed)
+        + chunk(b"IEND", b"")
     )
 
 
@@ -352,7 +357,12 @@ def describe(info, ident, collection):
         f"<div>Bundle ID: {html.escape(str(info['bundleid']))}</div>"
         f"<div>Architecture: {html.escape(info['arch'] or 'unknown')}</div>"
     )
-    return {"title": title, "description": desc, "collection": collection, "identifier": ident}
+    return {
+        "title": title,
+        "description": desc,
+        "collection": collection,
+        "identifier": ident,
+    }
 
 
 def process_ipa(session, path, args, tmpdir):
@@ -400,8 +410,10 @@ def process_ipa(session, path, args, tmpdir):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("ipas", nargs="*", help=".ipa file(s), each uploaded as its own item")
+    ap = argparse.ArgumentParser(description=__doc__, prog="ia-ipa")
+    ap.add_argument(
+        "ipas", nargs="*", help=".ipa file(s), each uploaded as its own item"
+    )
     ap.add_argument("--dir", help="upload every .ipa in this directory")
     ap.add_argument(
         "-n", "--dry-run", action="store_true", help="show what would be uploaded"
@@ -413,7 +425,12 @@ def main():
     ap.add_argument("--prefix", default="", help="identifier prefix, e.g. 'xela-'")
     args = ap.parse_args()
 
-    paths = list(dict.fromkeys(args.ipas + (sorted(glob.glob(os.path.join(args.dir, "*.ipa"))) if args.dir else [])))
+    paths = list(
+        dict.fromkeys(
+            args.ipas
+            + (sorted(glob.glob(os.path.join(args.dir, "*.ipa"))) if args.dir else [])
+        )
+    )
     if not paths:
         ap.error("no .ipa files given (pass files or --dir)")
     for p in paths:
@@ -425,9 +442,11 @@ def main():
         import internetarchive
 
         access, secret = get_credentials()
-        session = internetarchive.get_session(access_key=access, secret_key=secret)
+        session = internetarchive.get_session(
+            config={"s3": {"access": access, "secret": secret}}
+        )
 
-    tmpdir = tempfile.mkdtemp(prefix="xela-ia-ipa-")
+    tmpdir = tempfile.mkdtemp(prefix="ia-ipa-")
     results = []
     try:
         for p in paths:
