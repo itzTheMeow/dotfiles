@@ -170,7 +170,7 @@ rec {
     {
       city = "Vancouver";
       index = 3;
-      ip = "100.64.0.0";
+      ip = "100.64.0.19";
       name = "vancouver";
       env.ISP = "techfutures";
       # 51643 53483 61233
