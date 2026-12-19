@@ -365,6 +365,10 @@ def describe(info, ident, collection):
     }
 
 
+def item_url(ident):
+    return f"https://archive.org/details/{ident}"
+
+
 def process_ipa(session, path, args, tmpdir):
     info, icon = parse_ipa(path, with_icon=not args.no_icon)
     ident = args.prefix + slugify(info["name"], "app")
@@ -390,6 +394,7 @@ def process_ipa(session, path, args, tmpdir):
         print(f"  arch:         {info['arch'] or 'unknown'}")
         print(f"  bundle id:    {info['bundleid']}")
         print(f"  files:        {', '.join(os.path.basename(f) for f in files)}")
+        print(f"  link:         {item_url(ident)}")
         return (os.path.basename(path), ident, "dry-run")
 
     item = session.get_item(ident)
@@ -466,7 +471,7 @@ def main():
         if status.startswith("fail"):
             print(f"  FAIL  {path:<40} {status}")
         else:
-            print(f"  {status:<4}  {path:<40} {ident}")
+            print(f"  {status:<4}  {path:<40} {item_url(ident)}")
     failed = sum(1 for _, _, s in results if s.startswith("fail"))
     if failed:
         sys.exit(1)
