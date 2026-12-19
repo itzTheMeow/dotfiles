@@ -5,6 +5,7 @@
   "element"
   "firefox"
   "gaming"
+  "ia-ipa"
   "immich-cli"
   "impactor"
   "libreoffice"
