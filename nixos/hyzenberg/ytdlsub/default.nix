@@ -46,14 +46,15 @@ let
         # (tv_show_name defaults to the subscription name and drives both)
         output_options:
           output_directory: "{tv_show_directory}/{tv_show_folder_name_sanitized}"
-        # Jellyfin series metadata in tvshow.nfo: studios + air timeframe.
+        # Jellyfin series metadata in tvshow.nfo: studio + air timeframe.
         # Empty override defaults are skipped by the nfo_tags plugin, so shows
-        # without channel/year fields just omit these tags
+        # without year fields just omit those tags. SSundee is deliberately not
+        # a studio - he's the Creator actor (injected by the wrapper's
+        # inject_meta)
         output_directory_nfo_tags:
           tags:
             studio:
               - "YouTube"
-              - "{tv_show_channel}"
             year: "{tv_show_year}"
             premiered: "{tv_show_premiered}"
             enddate: "{tv_show_enddate}"
@@ -183,7 +184,7 @@ let
   #   title            Jellyfin series title (NFO <title>; defaults to the key)
   #   genre            genre group / NFO <genre> (defaults to "YouTube")
   #   expectedEpisodes episode count the completion gate waits for
-  #   channel          studio/creator name (NFO <studio> + Creator person)
+  #   channel          Creator person name (NFO <actor><type>Creator</type>;
   #   year/premiered/enddate  series air timeframe (NFO <year>/<premiered>/<enddate>)
   #   seasons          ordered list of { name, urls }; list position = season
   #                    number, urls are any yt-dlp URLs (playlists, channels,
