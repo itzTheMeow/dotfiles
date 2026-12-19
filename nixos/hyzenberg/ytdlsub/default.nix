@@ -59,6 +59,13 @@ let
             enddate: "{tv_show_enddate}"
   '';
   defaultGenre = "YouTube";
+  # valid values of tv_show_collection_episode_ordering (tv_show_collection.yaml)
+  episodeOrderings = [
+    "playlist-index"
+    "playlist-index-reversed"
+    "upload-year-month-day"
+    "upload-year-month-day-reversed"
+  ];
   genres = lib.unique (map (k: shows.${k}.genre or defaultGenre) (lib.attrNames shows));
   # explicit "\n"-joined strings everywhere below: Nix ''-string indentation
   # stripping mixed into nested generators silently misindents the YAML
@@ -87,6 +94,23 @@ let
   mkShowYaml =
     showKey:
     let
+      # per-show override of the collection episode ordering; the preset
+      # defaults to playlist-index, only emit the override when it differs
+      ordering = show.episodeOrdering or "playlist-index";
+      orderingOverride =
+        if ordering == "playlist-index" then
+          ""
+        else
+          "      tv_show_collection_episode_ordering: \"${ordering}\"\n";
+      # optional per-show slice for third-party playlists containing foreign or
+      # misordered entries (e.g. "1-16"); resolved by the preset's
+      # ytdl_options.playlist_items variable. The preset's "1-" default selects
+      # every item, so shows without playlistItems are unaffected. (ytdl_options
+      # cannot be set inside a "~"-prefixed subscription dict - that whole dict
+      # is overrides - so the slice flows through a variable instead.)
+      playlistItems = show.playlistItems or "";
+      sliceOverride =
+        if playlistItems == "" then "" else "      playlist_items_slice: \"${playlistItems}\"\n";
       seriesMeta = lib.concatStrings [
         "      tv_show_channel: \"${show.channel or ""}\"\n"
         "      tv_show_year: \"${show.year or ""}\"\n"
@@ -106,6 +130,8 @@ let
     assert safeSedStr "show year" (show.year or "");
     assert safeSedStr "show premiered" (show.premiered or "");
     assert safeSedStr "show enddate" (show.enddate or "");
+    assert safePlaylistItems "show ${showKey} playlistItems" playlistItems;
+    assert lib.elem ordering episodeOrderings;
     lib.throwIf (builtins.length show.seasons > 40)
       "show ${showKey} has more than 40 seasons (TV Show Collection preset limit)"
       (
@@ -114,6 +140,8 @@ let
           "      tv_show_name: \"${show.title or showKey}\"\n"
           "      tv_show_folder_name: \"${showKey}\"\n"
           seriesMeta
+          orderingOverride
+          sliceOverride
           (lib.concatImapStrings mkSeasonYaml show.seasons)
         ]
       );
@@ -136,6 +164,12 @@ let
   #   wrapper's sed replacements AND its double-quoted bash call lines, so
   #   &, |, \ (sed) and $, ` (shell expansion) are forbidden too
   safeKey = s: builtins.match "[A-Za-z0-9 _-]+" s != null;
+  # yt-dlp's playlist_items slice spec: comma-separated items/ranges of numbers;
+  # "" (unset) is allowed and emits nothing
+  safePlaylistItems =
+    what: s:
+    assert safeYamlStr what s;
+    s == "" || builtins.match "[0-9,-]+" s != null;
   safeSedStr =
     what: s:
     assert safeYamlStr what s;
@@ -155,6 +189,13 @@ let
   #                    number, urls are any yt-dlp URLs (playlists, channels,
   #                    watch links). Limit: ≤40 seasons (preset cap); urls per
   #                    season are unbounded.
+  #   playlistItems    optional yt-dlp playlist_items slice applied to every
+  #                    season url of the show (cuts foreign/misordered entries
+  #                    out of third-party playlists; works for multi-season
+  #                    shows when one shared slice selects the right range of
+  #                    each playlist)
+  #   episodeOrdering  episode numbering: "playlist-index" (default) or
+  #                    "playlist-index-reversed" (for newest-first playlists)
   #
   # File-wide overrides (episode_title/file_title/trimmed_title) trim episode
   # titles to the part after the last " - ". A show needing different logic can
@@ -206,6 +247,93 @@ let
         }
       ];
     };
+    "YouTube-SSundee-Aftermath" = {
+      title = "Aftermath";
+      genre = "Gaming";
+      expectedEpisodes = 3;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-01-25";
+      enddate = "2016-02-08";
+      playlistItems = "1-3";
+      seasons = [
+        {
+          name = "Aftermath";
+          urls = [ "https://www.youtube.com/playlist?list=PLuCN5uJINXuLjI9vSHb0ZJSxHFleKHM6y" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-DiepIO" = {
+      title = "Diep.io";
+      genre = "Gaming";
+      expectedEpisodes = 5;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-05-16";
+      enddate = "2016-05-29";
+      # the official playlist is newest-first, so reversed numbering
+      episodeOrdering = "playlist-index-reversed";
+      seasons = [
+        {
+          name = "Diep.io";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5srkjbHRkQPYEIN570gDE4Qa" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-HeadHunter" = {
+      title = "Head Hunter";
+      genre = "Gaming";
+      expectedEpisodes = 8;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-04-08";
+      enddate = "2016-05-20";
+      seasons = [
+        {
+          name = "Head Hunter";
+          urls = [ "https://www.youtube.com/playlist?list=PLJCYy9wQP5gw" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-100WaysToDie" = {
+      title = "100 Ways To Die";
+      genre = "Gaming";
+      expectedEpisodes = 27;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-05-22";
+      enddate = "2017-03-12";
+      # one slice for both seasons: S1 = chronological [1]-[16] (the three
+      # private episodes come from Crundee re-uploads), S2's playlist only has
+      # 11 entries so 1-16 selects them all with correct indexes
+      playlistItems = "1-16";
+      seasons = [
+        {
+          name = "100 Ways To Die";
+          urls = [ "https://www.youtube.com/playlist?list=PLP2Ic7QXTS1A" ];
+        }
+        {
+          name = "100 Ways To Die 2";
+          urls = [ "https://www.youtube.com/playlist?list=PLh_W0StBeRS4h7WUhhVTUUqVQyZNi0csz" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-Astroneer" = {
+      title = "Astroneer";
+      genre = "Gaming";
+      expectedEpisodes = 5;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-12-21";
+      enddate = "2017-01-18";
+      playlistItems = "1-5";
+      seasons = [
+        {
+          name = "Astroneer";
+          urls = [ "https://www.youtube.com/playlist?list=PLaeFx4405BNmiKINdH6zTkbLy6M-Pvhss" ];
+        }
+      ];
+    };
   };
   # ehrman's `apps.mullvad-exit-nodes.details.basePorts.socks5`, folded across
   # hosts via xelib.apps (same accessor trawl/degoog use on this host)
@@ -244,6 +372,9 @@ let
         tv_show_year: ""
         tv_show_premiered: ""
         tv_show_enddate: ""
+        # neutral playlist_items default (selects all items, no filtering and
+        # no numbering change); shows with playlistItems override this
+        playlist_items_slice: "1-"
         trimmed_title: >-
           {
             %strip(
@@ -262,6 +393,11 @@ let
         # the run (the unit's TimeoutStartSec catches everything else)
         socket_timeout: 60
         proxy: "{proxy_url}"
+        # per-show slice (shows.youtube-<key>.playlistItems overrides it; the
+        # "1-" default selects every item, so no-slice shows are unaffected).
+        # ytdl_options cannot be set inside a "~"-prefixed subscription dict
+        # (that whole dict is overrides), so this is a variable, not a literal
+        playlist_items: "{playlist_items_slice}"
         # stretch each IP's lifetime: faster request rates get the IP
         # bot-flagged quickly, which kills the rest of the run
         # (must be bare numbers - quoted strings break yt-dlp's comparisons)
