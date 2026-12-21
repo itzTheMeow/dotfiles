@@ -536,6 +536,227 @@ let
         }
       ];
     };
+    "YouTube-SSundee-GoldCobblestone" = {
+      title = "SSundee's Gold Cobblestone";
+      genre = "Gaming";
+      expectedEpisodes = 18;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-11-14";
+      enddate = "2016-03-25";
+      seasons = [
+        {
+          name = "Gold Cobblestone";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5srvTlMUL9MHEyoJABZS9NGy" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-TrollCraft" = {
+      title = "SSundee's TrollCraft";
+      genre = "Gaming";
+      expectedEpisodes = 42;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-08-27";
+      enddate = "2017-04-23";
+      # the official playlist is newest-first and no longer complete: 7 later
+      # episodes were never added to it (only findable by search - they are
+      # also hidden from the channel's uploads tab) and one playlist entry
+      # vanished, so playlist-position ordering is unusable; date-based
+      # numbering merges playlist + stray watch urls chronologically. The
+      # REACTING/BEST-OF videos are not episodes -> Season 0 specials
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "TrollCraft";
+          urls = [
+            "https://www.youtube.com/playlist?list=PLz7GQsHwn5srxoRoO3fcQnTGlxBp7zcnU"
+            "https://www.youtube.com/watch?v=wJq-g5DxqfY"
+            "https://www.youtube.com/watch?v=Rl7pE-VRuqc"
+            "https://www.youtube.com/watch?v=3Kfq4W8umWU"
+            "https://www.youtube.com/watch?v=ZQyTRDYgAIk"
+            "https://www.youtube.com/watch?v=gfgLwbzrI1I"
+            "https://www.youtube.com/watch?v=hnrzVd-p_2U"
+            "https://www.youtube.com/watch?v=kBTSbsx5v_Q"
+          ];
+        }
+      ];
+      specials = {
+        name = "Specials";
+        urls = [
+          "https://www.youtube.com/watch?v=DP8qwUoUUfM"
+          "https://www.youtube.com/watch?v=rq-dJrwDAPY"
+        ];
+      };
+    };
+    "YouTube-SSundee-JailBreak" = {
+      title = "SSundee's Jail Break";
+      genre = "Gaming";
+      expectedEpisodes = 90;
+      channel = "SSundee";
+      year = "2013";
+      premiered = "2013-10-15";
+      enddate = "2018-12-04";
+      # S3 is the official School Jail Break playlist, which dropped episode
+      # [22] ("WE ARE ALL BONED", still live on the channel) - the watch url
+      # refills it. S1/S2/S4 use complete third-party curators' playlists
+      # (S4's titles are "(Prisons)"). All four playlists are chronological,
+      # but one shared date-based ordering is required because S3 mixes
+      # playlist positions with a watch url
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Jail Break";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju_O4zlnexsq8ocuLBXOH14E" ];
+        }
+        {
+          name = "Jail Break 2";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju_hXLItM0inzDEvkbcmiRw9" ];
+        }
+        {
+          name = "School Jail Break";
+          urls = [
+            "https://www.youtube.com/playlist?list=PLz7GQsHwn5sqi9AEUeRripd8uUlEGjrxI"
+            "https://www.youtube.com/watch?v=QxQmIV5Ixn8"
+          ];
+        }
+        {
+          name = "Prisons";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju_ggWoc-MKc3Fc0C55t5EHS" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-CrundeeCraft" = {
+      title = "SSundee's CrundeeCraft";
+      genre = "Gaming";
+      expectedEpisodes = 52;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-07-05";
+      enddate = "2016-06-30";
+      seasons = [
+        {
+          name = "CrundeeCraft";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5spi6NZa6pRUsO8LoBi3y1-H" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-Factions" = {
+      title = "SSundee's Factions";
+      genre = "Gaming";
+      expectedEpisodes = 69;
+      channel = "SSundee";
+      year = "2014";
+      premiered = "2014-04-09";
+      enddate = "2016-05-03";
+      # four server eras in one show, ordered by upload date (S1/S2 have no
+      # playlist at all - bare watch url lists; S3/S4's official playlists are
+      # chronological so date numbering matches their positions)
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Factions";
+          urls = [
+            "https://www.youtube.com/watch?v=b-y5Q8-exo8"
+            "https://www.youtube.com/watch?v=897GBptWp3E"
+            "https://www.youtube.com/watch?v=BFnR4IZGT54"
+            "https://www.youtube.com/watch?v=WtvHG4NxAio"
+            "https://www.youtube.com/watch?v=aBFiScDGDg4"
+            "https://www.youtube.com/watch?v=kGafkF4fBkg"
+            "https://www.youtube.com/watch?v=oCnWybhQWSk"
+            "https://www.youtube.com/watch?v=m0dkWiFFc90"
+            "https://www.youtube.com/watch?v=0zcl3oYv0Po"
+            "https://www.youtube.com/watch?v=AaDSKmU13pI"
+            "https://www.youtube.com/watch?v=dF6OLT6keGw"
+            "https://www.youtube.com/watch?v=7OUvIY1yiwo"
+            "https://www.youtube.com/watch?v=A7dd1GrN4iU"
+            "https://www.youtube.com/watch?v=j8pQkrzGj48"
+            "https://www.youtube.com/watch?v=y-24choBUc0"
+            "https://www.youtube.com/watch?v=ecwOEr-q2pA"
+            "https://www.youtube.com/watch?v=vnDC2ZYEgiA"
+            "https://www.youtube.com/watch?v=ZI7gs-tqu6E"
+            "https://www.youtube.com/watch?v=VJOurUpSmFY"
+          ];
+        }
+        {
+          name = "Factions Battle";
+          urls = [
+            "https://www.youtube.com/watch?v=C-NUycoVj5Y"
+            "https://www.youtube.com/watch?v=OICHy1Nhsyk"
+            "https://www.youtube.com/watch?v=FeM3QeFR1Ik"
+            "https://www.youtube.com/watch?v=8-OmSKmiTRw"
+            "https://www.youtube.com/watch?v=NadGYTm4U2A"
+            "https://www.youtube.com/watch?v=iXN-O8ky2Z8"
+            "https://www.youtube.com/watch?v=mlAJducMepo"
+            "https://www.youtube.com/watch?v=HrgOwldZDuI"
+            "https://www.youtube.com/watch?v=Fg7KsnoRwYg"
+            "https://www.youtube.com/watch?v=qbDRgF4Astw"
+            "https://www.youtube.com/watch?v=73LJp6JQP50"
+          ];
+        }
+        {
+          name = "Factions Battle 3.0";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5sqlSk7TSY_FC7kxD5pM-ja2" ];
+        }
+        {
+          name = "Exotic Factions";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5sp5sTARr6akMfoqMVnzaG2s" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-SkyRealms" = {
+      title = "SSundee's Sky Realms";
+      genre = "Gaming";
+      expectedEpisodes = 16;
+      channel = "SSundee";
+      year = "2017";
+      premiered = "2017-03-18";
+      enddate = "2017-08-24";
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Sky Realms";
+          urls = [
+            "https://www.youtube.com/playlist?list=PLz7GQsHwn5spikA3gQ-z4nRT6iE3lCuMn"
+            "https://www.youtube.com/watch?v=wk7rKxafVxk"
+          ];
+        }
+      ];
+    };
+    "YouTube-SSundee-Sims4" = {
+      title = "SSundee's Sims 4";
+      genre = "Gaming";
+      expectedEpisodes = 28;
+      channel = "SSundee";
+      year = "2014";
+      premiered = "2014-10-23";
+      enddate = "2018-10-15";
+      seasons = [
+        {
+          name = "Sims 4";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju-7iMtoi3n0mrrrc2UdBsDS" ];
+        }
+        {
+          name = "Sims 4 Season 2";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju_X9fEpTAf4gdQXAJZWKQeH" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-FarmingValley" = {
+      title = "SSundee's Farming Valley";
+      genre = "Gaming";
+      expectedEpisodes = 13;
+      channel = "SSundee";
+      year = "2017";
+      premiered = "2017-05-18";
+      enddate = "2017-09-10";
+      seasons = [
+        {
+          name = "Farming Valley";
+          urls = [ "https://www.youtube.com/playlist?list=PLEl5-VPjMju-nqd5M68dB1Jr4PMcVEkXy" ];
+        }
+      ];
+    };
   };
   # ehrman's `apps.mullvad-exit-nodes.details.basePorts.socks5`, folded across
   # hosts via xelib.apps (same accessor trawl/degoog use on this host)
