@@ -124,7 +124,7 @@ NixOS configuration for personal machines.
   accepts a **list** (playlist + watch URL fills playlist gaps; bare watch-URL
   lists build series that have no playlist at all). Single-video fetches hit
   bot-checks on datacenter IPs — `--extractor-args
-  "youtube:player_client=web_embedded"` still works for date lookups.
+"youtube:player_client=web_embedded"` still works for date lookups.
   When generating YAML from Nix, build lines with explicit `\n`
   double-quoted strings: mixing ''-literal indentation stripping with nested
   generators silently misindents the output.
