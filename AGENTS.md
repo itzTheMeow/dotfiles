@@ -122,9 +122,17 @@ NixOS configuration for personal machines.
   way to merge sources or handle a season whose playlist order isn't
   chronological (e.g. a finale published months later). A season's `url` value
   accepts a **list** (playlist + watch URL fills playlist gaps; bare watch-URL
-  lists build series that have no playlist at all). Single-video fetches hit
-  bot-checks on datacenter IPs — `--extractor-args
-"youtube:player_client=web_embedded"` still works for date lookups.
+  lists build series that have no playlist at all); an optional `s00` season
+  (Jellyfin "Specials") is first-class — own download blocks in the preset.
+  Series-completeness triad: a channel's **uploads tab can omit live videos**
+  (both the tab fetch and fresh re-fetches miss them; exact-title `ytsearch`
+  and direct watch-URL fetches still find them), official playlists can drop
+  still-live videos, and third-party curator playlists can hold dead entries —
+  cross-check all three and count only videos that resolve. Single-video
+  fetches hit bot-checks on datacenter IPs — `--extractor-args
+"youtube:player_client=web_embedded"` still works for date lookups; playlist
+  fetches and `ytsearch` need plain `--flat-playlist --print` (adding
+  `%(duration)s` to a search `--print` yields empty results).
   When generating YAML from Nix, build lines with explicit `\n`
   double-quoted strings: mixing ''-literal indentation stripping with nested
   generators silently misindents the output.
