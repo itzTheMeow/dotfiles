@@ -144,8 +144,23 @@ let
           orderingOverride
           sliceOverride
           (lib.concatImapStrings mkSeasonYaml show.seasons)
+          (lib.optionalString (show.specials or null != null) (mkSpecialsYaml show.specials))
         ]
       );
+  # optional Season 0 (Jellyfin "specials"); s00 is a first-class season in the
+  # TV Show Collection preset (own download blocks + namedseason tag)
+  mkSpecialsYaml =
+    specials:
+    assert safeYamlStr "specials name" specials.name;
+    lib.concatStrings [
+      "      s00_name: \"${specials.name}\"\n"
+      "      s00_url:\n"
+      (lib.concatMapStrings (
+        url:
+        assert safeYamlStr "specials url" url;
+        "        - \"${url}\"\n"
+      ) specials.urls)
+    ];
   pad2 = n: lib.fixedWidthString 2 "0" (toString n);
   # metadata probe target for pre-flight proxy checks (must be fetchable)
   probeUrl = "https://www.youtube.com/watch?v=2ZOvJd5ckDw";
@@ -195,8 +210,12 @@ let
   #                    out of third-party playlists; works for multi-season
   #                    shows when one shared slice selects the right range of
   #                    each playlist)
-  #   episodeOrdering  episode numbering: "playlist-index" (default) or
-  #                    "playlist-index-reversed" (for newest-first playlists)
+  #   specials         optional Season 0 ("Specials" in Jellyfin): { name, urls }
+  #   episodeOrdering  episode numbering: "playlist-index" (default),
+  #                    "playlist-index-reversed" (newest-first playlists), or
+  #                    "upload-year-month-day"(-reversed) — numbering by upload
+  #                    date, needed when playlist positions aren't chronological
+  #                    or a season mixes playlists with watch urls
   #
   # File-wide overrides (episode_title/file_title/trimmed_title) trim episode
   # titles to the part after the last " - ". A show needing different logic can
