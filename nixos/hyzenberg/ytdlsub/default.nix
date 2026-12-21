@@ -203,7 +203,7 @@ let
   # override those variables directly inside its own subscription dict.
   shows = {
     "YouTube-SSundee-SkyFactory" = {
-      title = "SkyFactory";
+      title = "SSundee's SkyFactory";
       genre = "Gaming";
       expectedEpisodes = 164;
       channel = "SSundee";
@@ -234,7 +234,7 @@ let
       ];
     };
     "YouTube-SSundee-Raft" = {
-      title = "Raft";
+      title = "SSundee's Raft";
       genre = "Gaming";
       expectedEpisodes = 16;
       channel = "SSundee";
@@ -249,7 +249,7 @@ let
       ];
     };
     "YouTube-SSundee-Aftermath" = {
-      title = "Aftermath";
+      title = "SSundee's Aftermath";
       genre = "Gaming";
       expectedEpisodes = 3;
       channel = "SSundee";
@@ -265,7 +265,7 @@ let
       ];
     };
     "YouTube-SSundee-DiepIO" = {
-      title = "Diep.io";
+      title = "SSundee's Diep.io";
       genre = "Gaming";
       expectedEpisodes = 5;
       channel = "SSundee";
@@ -282,7 +282,7 @@ let
       ];
     };
     "YouTube-SSundee-HeadHunter" = {
-      title = "Head Hunter";
+      title = "SSundee's Head Hunter";
       genre = "Gaming";
       expectedEpisodes = 8;
       channel = "SSundee";
@@ -297,7 +297,7 @@ let
       ];
     };
     "YouTube-SSundee-100WaysToDie" = {
-      title = "100 Ways To Die";
+      title = "SSundee's 100 Ways To Die";
       genre = "Gaming";
       expectedEpisodes = 27;
       channel = "SSundee";
@@ -320,7 +320,7 @@ let
       ];
     };
     "YouTube-SSundee-Astroneer" = {
-      title = "Astroneer";
+      title = "SSundee's Astroneer";
       genre = "Gaming";
       expectedEpisodes = 5;
       channel = "SSundee";
@@ -336,7 +336,7 @@ let
       ];
     };
     "YouTube-SSundee-MeatCastle" = {
-      title = "Meat Castle";
+      title = "SSundee's Meat Castle";
       genre = "Gaming";
       expectedEpisodes = 29;
       channel = "SSundee";
@@ -351,7 +351,7 @@ let
       ];
     };
     "YouTube-SSundee-BloodNBones" = {
-      title = "Blood N Bones";
+      title = "SSundee's Blood N Bones";
       genre = "Gaming";
       expectedEpisodes = 38;
       channel = "SSundee";
@@ -366,7 +366,7 @@ let
       ];
     };
     "YouTube-SSundee-CrashLanding" = {
-      title = "Crash Landing";
+      title = "SSundee's Crash Landing";
       genre = "Gaming";
       expectedEpisodes = 15;
       channel = "SSundee";
