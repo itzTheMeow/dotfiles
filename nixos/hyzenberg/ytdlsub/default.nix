@@ -380,6 +380,143 @@ let
         }
       ];
     };
+    "YouTube-LanceyPooh-LostInMinecraft" = {
+      title = "Lancey & Crainer's Lost in Minecraft";
+      genre = "Gaming";
+      expectedEpisodes = 12;
+      channel = "Lanceypooh";
+      year = "2014";
+      premiered = "2014-04-13";
+      enddate = "2014-07-12";
+      # Lancey's official playlist skips Day 6 (the video exists on his channel
+      # but was never added to it), so it is combined with the Day 6 watch url
+      # and date-based ordering merges both sources chronologically
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Lost in Minecraft";
+          urls = [
+            "https://www.youtube.com/playlist?list=PLiqjpATYm9mMQGcKr1Zt75_nH_R_Zbnv8"
+            "https://www.youtube.com/watch?v=n42yqMeFSzc"
+          ];
+        }
+      ];
+    };
+    "YouTube-SSundee-TerraTech" = {
+      title = "SSundee's Terra Tech";
+      genre = "Gaming";
+      expectedEpisodes = 14;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-07-23";
+      enddate = "2015-09-14";
+      # the official playlist is newest-first, so reversed numbering
+      episodeOrdering = "playlist-index-reversed";
+      seasons = [
+        {
+          name = "Terra Tech";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5srBASj-RLsMbkm32rVRmBSW" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-TerraTech2" = {
+      title = "SSundee's Terra Tech 2";
+      genre = "Gaming";
+      expectedEpisodes = 5;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-09-19";
+      enddate = "2016-06-26";
+      # the playlist is newest-first and its finale ("WALL-E IS BACK?!") was
+      # published 8 months after the rest, so neither playlist order nor its
+      # reverse is chronological - date-based ordering instead
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Terra Tech 2";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5sq0aBvzUO0oUKJGdw9Ys-io" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-ClashOfClans" = {
+      title = "SSundee's Clash of Clans";
+      genre = "Gaming";
+      expectedEpisodes = 9;
+      channel = "SSundee";
+      year = "2015";
+      premiered = "2015-01-06";
+      enddate = "2015-08-04";
+      seasons = [
+        {
+          name = "Clash of Clans";
+          urls = [ "https://www.youtube.com/playlist?list=PLz7GQsHwn5soMcG7aqokLAFLkC7R7Aul7" ];
+        }
+      ];
+    };
+    "YouTube-SSundee-ShellShockLive" = {
+      title = "SSundee's Shell Shock Live";
+      genre = "Gaming";
+      expectedEpisodes = 15;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-02-16";
+      enddate = "2026-04-28";
+      # no playlist exists for this series (single videos across 2016-2026);
+      # split into the original 2016-17 run and the modern friends-group era,
+      # each date-ordered since there are no playlist indices to order by
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Shell Shock Live";
+          urls = [
+            "https://www.youtube.com/watch?v=Lh7bhg6dsrc"
+            "https://www.youtube.com/watch?v=OWwIWtvBCZc"
+            "https://www.youtube.com/watch?v=a59DKd68U7Y"
+            "https://www.youtube.com/watch?v=3wnAmUMwB6Q"
+            "https://www.youtube.com/watch?v=7_wdPACDKPc"
+            "https://www.youtube.com/watch?v=IjT95Zy1tbw"
+            "https://www.youtube.com/watch?v=j_s88-A-Tj8"
+            "https://www.youtube.com/watch?v=DMX1ReeyIsc"
+          ];
+        }
+        {
+          name = "Shell Shock Live 2";
+          urls = [
+            "https://www.youtube.com/watch?v=V6-vePEkJ0g"
+            "https://www.youtube.com/watch?v=AITdangLY9s"
+            "https://www.youtube.com/watch?v=a5Itb3vjwT8"
+            "https://www.youtube.com/watch?v=JxTLZtTJREM"
+            "https://www.youtube.com/watch?v=lUOTOdy4FAM"
+            "https://www.youtube.com/watch?v=Ec6FcX6J9e4"
+            "https://www.youtube.com/watch?v=OBQAt4R80rA"
+          ];
+        }
+      ];
+    };
+    "YouTube-SSundee-TABS" = {
+      title = "SSundee's TABS";
+      genre = "Gaming";
+      expectedEpisodes = 5;
+      channel = "SSundee";
+      year = "2016";
+      premiered = "2016-07-27";
+      enddate = "2019-09-23";
+      # no playlist exists for this series (single videos across 2016-2019);
+      # date-ordered since there are no playlist indices to order by
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "TABS";
+          urls = [
+            "https://www.youtube.com/watch?v=bHP3sIGLPKY"
+            "https://www.youtube.com/watch?v=GrItB29maXw"
+            "https://www.youtube.com/watch?v=ya16epxOSzg"
+            "https://www.youtube.com/watch?v=uAhXCs2Sz3Q"
+            "https://www.youtube.com/watch?v=JRJZujx6bAc"
+          ];
+        }
+      ];
+    };
   };
   # ehrman's `apps.mullvad-exit-nodes.details.basePorts.socks5`, folded across
   # hosts via xelib.apps (same accessor trawl/degoog use on this host)

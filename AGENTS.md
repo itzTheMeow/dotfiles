@@ -117,6 +117,14 @@ NixOS configuration for personal machines.
   date-based episode ordering — compose a custom preset with
   `season_by_collection__episode_by_playlist_index` for playlist-position
   numbering (the preset caps seasons at 40; urls per season are unbounded).
+  `tv_show_collection_episode_ordering` overrides the baked-in ordering —
+  `upload-year-month-day` numbers a season by upload date, which is the only
+  way to merge sources or handle a season whose playlist order isn't
+  chronological (e.g. a finale published months later). A season's `url` value
+  accepts a **list** (playlist + watch URL fills playlist gaps; bare watch-URL
+  lists build series that have no playlist at all). Single-video fetches hit
+  bot-checks on datacenter IPs — `--extractor-args
+  "youtube:player_client=web_embedded"` still works for date lookups.
   When generating YAML from Nix, build lines with explicit `\n`
   double-quoted strings: mixing ''-literal indentation stripping with nested
   generators silently misindents the output.
