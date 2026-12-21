@@ -65,7 +65,6 @@ jobs:
       - name: Push to Attic
         if: "!cancelled() && steps.check.outputs.exists == 'true'"
         env:
-          BUILD_OK: ${{ steps.build.outcome == 'success' }}
           ATTIC_TOKEN: ${{ secrets.attic-token }}
         run: |
           set -o pipefail
@@ -74,25 +73,10 @@ jobs:
           CACHE_NAME=$(nix eval --raw --option accept-flake-config true .#attic.cacheName)
           attic login ci "https://$ATTIC_DOMAIN" "$ATTIC_TOKEN"
 
-          # eval still works on a failed build; use the drvPath instead of
-          # re-running nix build (which would retry the failed derivation)
-          TOPLEVEL_DRV=$(nix eval --raw --option accept-flake-config true \
-            .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel.drvPath)
-
-          nix derivation show -r "$TOPLEVEL_DRV" \
-            | jq -r '(.derivations // .)[].outputs[].path
-                     | select(type == "string")
-                     | if startswith("/nix/store/") then . else "/nix/store/" + . end' \
-            | sort -u \
-            | while read -r path; do if [ -e "$path" ]; then printf '%s\n' "$path"; fi; done \
-            | attic push "ci:$CACHE_NAME" --stdin
-
-          # runtime closure only exists when the full build succeeded
-          if [ "$BUILD_OK" = "true" ]; then
-            TOPLEVEL=$(nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
-              --no-link --print-out-paths --option accept-flake-config true)
-            attic push "ci:$CACHE_NAME" "$TOPLEVEL"
-          fi
+          # push everything in the store
+          for path in /nix/store/*; do
+            if [ -e "$path" ]; then printf '%s\n' "$path"; fi
+          done | attic push "ci:$CACHE_NAME" --stdin
 
       - name: Calculate and Log System Size
         if: success() && steps.check.outputs.exists == 'true'
