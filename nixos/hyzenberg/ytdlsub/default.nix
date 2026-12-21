@@ -829,6 +829,7 @@ let
 
     "youtube_tv_show":
     ${subscriptionsBody}'';
+  thumbConverter = pkgs.callPackage ../../_features/thumb-converter/package.nix { };
   tvDir = "/mnt/tv";
   wrapper = pkgs.writeShellApplication {
     name = "ytdl-sub-update";
@@ -837,6 +838,7 @@ let
       findutils
       gnused
       ntfy-sh
+      thumbConverter
       util-linux
       ytdl-sub
       yt-dlp
@@ -846,6 +848,9 @@ let
     text = ''
       STATE="${stateDir}"
       TV="${tvDir}"
+      # thumb-converter's poster font (same pin as the _features wrapper)
+      THUMB2POSTER_FONT="${xelib.globals.fonts.system.package}/share/fonts/noto/NotoSans.ttf"
+      export THUMB2POSTER_FONT
       mkdir -p "$STATE"
 
       # run show_status DIRECTLY (not inside $(...)): it must run in this shell
@@ -914,6 +919,51 @@ let
         return 0
       }
 
+      # Jellyfin posters via thumb-converter. The collection preset downloads
+      # the raw sources into each show root: poster.jpg (channel avatar,
+      # season 1 only), fanart.jpg, and seasonNN-poster.jpg (thumbnail of each
+      # season's latest video). Convert them into the stylized blur-fill
+      # posters Jellyfin reads: folder.png (series poster, no --season ->
+      # YouTube badge) and seasonNN-poster.png (--season "Season N" -> plain
+      # season line). The raw poster/fanart jpgs stay in place; clean up
+      # manually if Jellyfin mis-resolves between them and the pngs.
+      # Idempotent on the rclone mount: only reconverts when a source jpg is
+      # newer than its target png (otherwise just cheap stat reads).
+      # Best-effort: never fails the run or the stall accounting below.
+      ensure_posters() {
+        show="$TV/$1"
+        # convert <src.jpg> <final.png> [extra args...]: thumb-converter
+        # always writes "<src stem>-out.png" next to the input, so rename it
+        convert() {
+          src="$1"
+          out="$2"
+          shift 2
+          if thumb-converter "$src" "$@" >/dev/null 2>&1; then
+            mv "''${src%.jpg}-out.png" "$out"
+            echo "  poster: $out"
+          else
+            rm -f "''${src%.jpg}-out.png"
+            echo "  poster: conversion failed for $src"
+          fi
+        }
+        # series poster
+        if [ -f "$show/poster.jpg" ] && [ "$show/poster.jpg" -nt "$show/folder.png" ]; then
+          convert "$show/poster.jpg" "$show/folder.png"
+        fi
+        # season posters: derive the unpadded label from the zero-padded
+        # filename (season01-poster.jpg -> "Season 1")
+        for jpg in "$show"/season??-poster.jpg; do
+          [ -f "$jpg" ] || continue
+          png="''${jpg%.jpg}.png"
+          if [ "$jpg" -nt "$png" ]; then
+            nn="''${jpg##*season}"
+            nn="''${nn%%-*}"
+            convert "$jpg" "$png" --season "Season $((10#$nn))"
+          fi
+        done
+        return 0
+      }
+
       # /mnt/tv must be the rclone mount, not the bare tmpfiles directory
       mountpoint -q "${tvDir}" || {
         echo "${tvDir} is not mounted (rclone mount not up yet)"
@@ -924,7 +974,11 @@ let
       report_status
       echo "$STATUS_OUT"
       if [ "$COMPLETE" -eq 1 ]; then
-        echo "All episodes present, nothing to do."
+        # posters for shows that completed before this step existed (or since
+        # a thumbnail changed); no-op once everything is in sync
+      ${
+        lib.concatMapStrings (k: "        ensure_posters \"${k}\" || true\n") (lib.attrNames shows)
+      }        echo "All episodes present, nothing to do."
         rm -f "$STATE/last-count" "$STATE/stall-streak"
         exit 0
       fi
@@ -962,7 +1016,7 @@ let
       # accounting below runs
       ${lib.concatMapStrings (
         k:
-        "      inject_meta \"${k}\" \"${shows.${k}.channel or ""}\" \"${shows.${k}.year or ""}\" \"${shows.${k}.premiered or ""}\" \"${shows.${k}.enddate or ""}\" || true\n"
+        "      inject_meta \"${k}\" \"${shows.${k}.channel or ""}\" \"${shows.${k}.year or ""}\" \"${shows.${k}.premiered or ""}\" \"${shows.${k}.enddate or ""}\" || true\n      ensure_posters \"${k}\" || true\n"
       ) (lib.attrNames shows)}
       echo "Episode status after run:"
       report_status
