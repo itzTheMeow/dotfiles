@@ -16,6 +16,7 @@
   "rustdesk"
   "rustic"
   "siyuan"
+  "thumb-converter"
   "thunderbird"
   "timefinder"
   "trackhands"
