@@ -4,4 +4,5 @@
   "nsd"
   "rclone"
   "rustic"
+  "thumb-converter"
 ]
