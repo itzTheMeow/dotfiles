@@ -110,7 +110,7 @@ in
     hyzenberg = {
       accent = "#f38ba8"; # Red
       backupFrequency = EVERY_6H;
-      ip = "100.64.0.3";
+      ip = "100.64.0.27";
       net = {
         inherit (netcup) interface nameservers;
         gateway = "152.53.168.1";
