@@ -1,0 +1,80 @@
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index d58721c..5631198 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -4695,7 +4695,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "trackhands"
+-version = "1.0.3"
++version = "1.0.4"
+ dependencies = [
+  "image",
+  "objc2 0.6.3",
+@@ -4707,6 +4707,7 @@ dependencies = [
+  "tauri-build",
+  "tauri-plugin-single-instance",
+  "tauri-plugin-store",
++ "webkit2gtk",
+ ]
+ 
+ [[package]]
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index 7f5c3be..34b3933 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -27,3 +27,7 @@ objc2 = "0.6"
+ objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSRunningApplication", "NSWorkspace"] }
+ objc2-foundation = "0.3"
+ 
++[target.'cfg(target_os = "linux")'.dependencies]
++# permission-request handling (getUserMedia camera access) - same pin wry uses
++webkit2gtk = { version = "=2.0.1", features = ["v2_38"] }
++
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 189bbc6..9eacd73 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -150,6 +150,22 @@ fn toggle_popover(app: &AppHandle) {
+     }
+ }
+ 
++// WebKitGTK denies permission requests that the app doesn't answer, which
++// blocks getUserMedia (camera/mic) inside the webview entirely. wry doesn't
++// handle the permission-request signal on Linux yet, so answer them here -
++// camera capture is the whole point of this app.
++#[cfg(target_os = "linux")]
++fn grant_web_permissions(window: &tauri::WebviewWindow) {
++    let _ = window.with_webview(move |webview| {
++        use webkit2gtk::{PermissionRequestExt, WebViewExt};
++
++        webview.inner().connect_permission_request(|_, request| {
++            request.allow();
++            true
++        });
++    });
++}
++
+ pub fn run() {
+     tauri::Builder::default()
+         .plugin(tauri_plugin_store::Builder::default().build())
+@@ -218,6 +234,9 @@ pub fn run() {
+                 .always_on_top(true)
+                 .build()?;
+ 
++            #[cfg(target_os = "linux")]
++            grant_web_permissions(&popover);
++
+             let app_handle = app.handle().clone();
+             popover.on_window_event(move |event| match event {
+                 WindowEvent::CloseRequested { api, .. } => {
+@@ -254,6 +273,9 @@ pub fn run() {
+                         .visible(false)
+                         .build()?;
+ 
++                #[cfg(target_os = "linux")]
++                grant_web_permissions(&warning);
++
+                 let warning_clone = warning.clone();
+                 warning.on_window_event(move |event| {
+                     if let WindowEvent::CloseRequested { api, .. } = event {

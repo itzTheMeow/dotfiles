@@ -1,0 +1,22 @@
+diff --git a/src/hooks/use-mediapipe.ts b/src/hooks/use-mediapipe.ts
+index 24f7217..ff614e5 100644
+--- a/src/hooks/use-mediapipe.ts
++++ b/src/hooks/use-mediapipe.ts
+@@ -17,7 +17,7 @@ export function useMediaPipe() {
+       faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
+         baseOptions: {
+           modelAssetPath: FACE_LANDMARKER_MODEL,
+-          delegate: "GPU",
++          delegate: "CPU",
+         },
+         runningMode: "VIDEO",
+         numFaces: 1,
+@@ -28,7 +28,7 @@ export function useMediaPipe() {
+       handLandmarkerRef.current = await HandLandmarker.createFromOptions(vision, {
+         baseOptions: {
+           modelAssetPath: HAND_LANDMARKER_MODEL,
+-          delegate: "GPU",
++          delegate: "CPU",
+         },
+         runningMode: "VIDEO",
+         numHands: 2,

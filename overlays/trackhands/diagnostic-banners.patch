@@ -1,0 +1,33 @@
+diff --git a/src/hooks/use-camera.ts b/src/hooks/use-camera.ts
+index b55a182..300545f 100644
+--- a/src/hooks/use-camera.ts
++++ b/src/hooks/use-camera.ts
+@@ -44,6 +44,11 @@ export function useCamera(videoRef: React.RefObject<HTMLVideoElement | null>) {
+       return true;
+     } catch (error) {
+       console.error("Failed to start camera:", error);
++      const banner = document.createElement("div");
++      banner.textContent = "Camera failed: " + (error instanceof Error ? error.message : String(error));
++      banner.style.cssText =
++        "position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b00;color:#fff;font:11px monospace;padding:2px 6px";
++      document.body.appendChild(banner);
+       return false;
+     }
+   }, [videoRef]);
+diff --git a/src/hooks/use-mediapipe.ts b/src/hooks/use-mediapipe.ts
+index c0a3719..24f7217 100644
+--- a/src/hooks/use-mediapipe.ts
++++ b/src/hooks/use-mediapipe.ts
+@@ -37,6 +37,12 @@ export function useMediaPipe() {
+       return true;
+     } catch (error) {
+       console.error("Failed to initialize MediaPipe models:", error);
++      const banner = document.createElement("div");
++      banner.textContent =
++        "MediaPipe init failed: " + (error instanceof Error ? error.message : String(error));
++      banner.style.cssText =
++        "position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b00;color:#fff;font:11px monospace;padding:2px 6px";
++      document.body.appendChild(banner);
+       return false;
+     }
+   }, []);

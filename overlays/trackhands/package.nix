@@ -58,14 +58,33 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-BKypW0IoVPxnGGboneQaRkhCNjHmsOFDUXOM3r+AyiE=";
   };
 
+  # webkit-permission-grant: WebKitGTK denies unhandled permission requests,
+  # which blocked the camera entirely (wry doesn't handle the
+  # permission-request signal on Linux yet); mediapipe-cpu-delegate swaps the
+  # GPU delegate (webkitgtk WebGL path) for the always-works CPU one, which
+  # also unblocks the camera since startCamera() only runs after initModels();
+  # diagnostic-banners surfaces init failures in the UI instead of the console
+  # (release webviews have no devtools)
+  patches = [
+    ./webkit-permission-grant.patch
+    ./mediapipe-cpu-delegate.patch
+    ./diagnostic-banners.patch
+  ];
+
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit (finalAttrs)
       pname
       src
       version
       ;
-    sourceRoot = "source/src-tauri";
-    hash = "sha256-ziTkd8QLCAnNJ/Axai1D7CMUTf2W5J51vU+wzspMfVI=";
+    # vendor from the patched source so the vendored Cargo.lock matches the
+    # patched src-tauri/Cargo.lock (lockfile consistency check); repo-root
+    # sourceRoot + cargoRoot puts patchPhase and the lock in the same places
+    # as the main build
+    patches = [ ./webkit-permission-grant.patch ];
+    sourceRoot = "source";
+    cargoRoot = "src-tauri";
+    hash = "sha256-8hFCt6GxPOLf6FGk1CPQycD9giIiH0VpK5EUz3p5iLs=";
   };
 
   nativeBuildInputs = [
