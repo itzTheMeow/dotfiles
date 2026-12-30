@@ -3,7 +3,6 @@
   host,
   hostname,
   lib,
-  self,
   utils,
   xelib,
   ...
@@ -107,9 +106,7 @@ let
       );
     in
     self;
-  syncthingApiKey = builtins.substring 0 32 (
-    builtins.hashString "sha256" "syncthing-tray-${toString self.lastModified}-${hostname}"
-  );
+  syncthingApiKey = "d0983hd98nd98hj3dkl"; # throwaway
   syncthingGuiAddress = "127.0.0.1:8384";
   syncthingRelay = xelib.apps.syncthing-relay;
   usingSyncthing = cfg.sync != { };
