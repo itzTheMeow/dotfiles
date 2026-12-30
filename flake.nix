@@ -75,7 +75,6 @@ rec {
     # my stuff
     ios-apt = {
       url = "git+https://forge.xela.codes/xela/ios-apt.git";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     timefinder-electron = {
       url = "git+https://forge.xela.codes/xela/timefinder-electron.git";
