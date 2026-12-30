@@ -42,8 +42,9 @@ jobs:
       - name: Check Host Exists
         id: check
         run: |
+          err=$(mktemp)
           if out=$(nix eval --raw --option accept-flake-config true \
-            .#nixosConfigurations --apply 'a: if builtins.hasAttr "${{ matrix.hostname }}" a then "true" else "false"' 2>&1); then
+            .#nixosConfigurations --apply 'a: if builtins.hasAttr "${{ matrix.hostname }}" a then "true" else "false"' 2>"$err"); then
             if [[ "$out" == true ]]; then
               echo "exists=true" >> "$GITHUB_OUTPUT"
             else
@@ -51,7 +52,7 @@ jobs:
               echo "exists=false" >> "$GITHUB_OUTPUT"
             fi
           else
-            echo "$out" >&2
+            cat "$err" >&2
             exit 1
           fi
 
