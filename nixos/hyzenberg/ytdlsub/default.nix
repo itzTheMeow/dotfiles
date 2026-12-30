@@ -931,7 +931,9 @@ let
       # (series poster, no --season -> YouTube badge) comes from season 1's
       # ep 1; seasonNN-poster.png (--season "Season N" -> plain season line)
       # from each season's ep 1. The raw jpgs are fallbacks for seasons with
-      # no episode thumbs (mid-backfill); fanart.jpg is untouched.
+      # no episode thumbs (mid-backfill) and get deleted once season 1 has
+      # episode thumbs, so Jellyfin can't mis-resolve them; fanart.jpg is
+      # untouched.
       # Idempotent on the rclone mount: only reconverts when a source is
       # newer than its target png (otherwise just cheap stat reads) - a
       # wrongly-sourced existing png (older than its new source) must be
@@ -984,6 +986,13 @@ let
         # series poster fallback: the avatar, when season 1 has no ep1 thumb
         if [ ! -f "$show/folder.png" ] && [ -f "$show/poster.jpg" ]; then
           convert "$show/poster.jpg" "$show/folder.png"
+        fi
+        # raw ytdl-sub sources are fallbacks only: once season 1 has episode
+        # thumbs, delete them so Jellyfin can't mis-resolve the avatar or a
+        # wrong-episode raw jpg over the converted pngs (ytdl-sub re-fetches
+        # them on later runs, so clean them every pass)
+        if [ -n "$(ep1 "$show/Season 01")" ]; then
+          rm -f "$show/poster.jpg" "$show"/season??-poster.jpg
         fi
         return 0
       }
