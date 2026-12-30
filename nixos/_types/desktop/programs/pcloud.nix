@@ -21,13 +21,14 @@
         {
           description = "Always start pCloud maximized";
           match.window-class = {
-            value = "pcloud";
+            value = "(?i)pcloud";
+            type = "regex";
             match-whole = false;
           };
           match.window-types = [ "normal" ];
           apply = {
-            maximizehorizontally = true;
-            maximizevertically = true;
+            maximizehoriz = true;
+            maximizevert = true;
           };
         }
       ];
@@ -54,7 +55,7 @@
         }
 
         workspace.windowAdded.connect(function (win) {
-          if (win.resourceClass !== WINDOW_CLASS) return;
+          if (!(win.resourceClass || "").toLowerCase().includes(WINDOW_CLASS)) return;
           let pollsLeft = MAX_POLLS;
           const timer = new QTimer();
           timer.interval = POLL_INTERVAL_MS;
@@ -85,7 +86,7 @@
           License = "MIT";
         };
       };
-      programs.plasma.configFile."kwinrc"."Plugins"."pcloudMaximizeEnabled" = true;
+      programs.plasma.configFile."kwinrc"."Plugins"."pcloud-maximizeEnabled" = true;
     })
   ];
 }
