@@ -34,8 +34,8 @@
     ])
     ++ (with pkgs; [
       # applets
-      #TODO:pr https://github.com/NixOS/nixpkgs/pull/568875 - switch to use unstable for package once merged, also delete overlay
-      plasma-applet-qalculate
+      #TODO:27.05 stable
+      unstable.plasma-applet-qalculate
 
       # desktop theme
       (catppuccin-kde.override {
