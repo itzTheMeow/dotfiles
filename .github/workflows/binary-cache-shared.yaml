@@ -27,6 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/lib/jvm
+          sudo docker image prune -af
+          df -h /
+
       - name: Install Nix
         uses: cachix/install-nix-action@v30
 
@@ -78,6 +85,7 @@ jobs:
 
           # push everything in the store
           for path in /nix/store/*; do
+            case "$path" in *.lock) continue ;; esac
             if [ -e "$path" ]; then printf '%s\n' "$path"; fi
           done | attic push "ci:$CACHE_NAME" --stdin
 
