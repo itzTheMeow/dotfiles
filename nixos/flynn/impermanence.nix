@@ -20,7 +20,6 @@
         ".config/MongoDB Compass"
         ".config/obs-studio"
         ".config/Pinta"
-        ".config/teams-for-linux"
         ".config/timefinder-electron"
         ".local"
         ".mozilla"

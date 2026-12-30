@@ -41,11 +41,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    (teams-for-linux.overrideAttrs (old: {
-      # check fails on github CI, ts will be removed soon anyway
-      doInstallCheck = false;
-    }))
-
     #TODO: move into features or something
     # development
     gh
