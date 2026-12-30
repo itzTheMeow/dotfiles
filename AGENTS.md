@@ -143,6 +143,18 @@ reordering would have changed the file's content; refusing to write output`.
   When generating YAML from Nix, build lines with explicit `\n`
   double-quoted strings: mixing ''-literal indentation stripping with nested
   generators silently misindents the output.
+  `upload-year-month-day` numbers episodes as **YYMMDD + 2-digit within-day
+  sequence** (e.g. `16082701`), not sequentially — the wrapper's
+  `renumber_show` rewrites each episode NFO's `<episode>` to its sorted
+  position per season (filenames stay date-coded; renumbering them would
+  churn Jellyfin items + the download archive). Its raw posters are bad
+  sources too: `poster.jpg` is the generic channel avatar and
+  `seasonNN-poster.jpg` is the thumbnail of `latest_entry` — the **only**
+  thumbnail uid the preset supports (last episode for oldest-first
+  playlists, playlist head for newest-first) — so `ensure_posters` derives
+  all Jellyfin posters from the episode-1 thumbs on disk (lexically smallest
+  `sNN.e*`). Both passes use `-nt` idempotence, so an existing wrong png is
+  only regenerated after deleting it.
 - **A timer-triggered oneshot unit stuck in "activating" silently swallows every
   timer fire.** While ExecStart is running, timer elapses enqueue start jobs that
   no-op against the already-activating unit — the job never restarts. Bound

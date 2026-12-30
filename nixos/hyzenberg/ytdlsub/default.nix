@@ -919,16 +919,23 @@ let
         return 0
       }
 
-      # Jellyfin posters via thumb-converter. The collection preset downloads
-      # the raw sources into each show root: poster.jpg (channel avatar,
-      # season 1 only), fanart.jpg, and seasonNN-poster.jpg (thumbnail of each
-      # season's latest video). Convert them into the stylized blur-fill
-      # posters Jellyfin reads: folder.png (series poster, no --season ->
-      # YouTube badge) and seasonNN-poster.png (--season "Season N" -> plain
-      # season line). The raw poster/fanart jpgs stay in place; clean up
-      # manually if Jellyfin mis-resolves between them and the pngs.
-      # Idempotent on the rclone mount: only reconverts when a source jpg is
-      # newer than its target png (otherwise just cheap stat reads).
+      # Jellyfin posters via thumb-converter. ytdl-sub's own raw poster files
+      # are bad sources: poster.jpg is the generic channel avatar, and
+      # seasonNN-poster.jpg is the thumbnail of the season's latest_entry -
+      # the ONLY thumbnail uid the collection preset supports, i.e. the last
+      # episode for oldest-first playlists and the playlist head (often
+      # mid-series) for newest-first ones. Derive every poster from the
+      # episode thumbnails already on disk instead: the lexically smallest
+      # sNN.e* thumb in a season dir is its episode 1 under both numbering
+      # schemes (sequential e000001 and date-coded eYYMMDD). folder.png
+      # (series poster, no --season -> YouTube badge) comes from season 1's
+      # ep 1; seasonNN-poster.png (--season "Season N" -> plain season line)
+      # from each season's ep 1. The raw jpgs are fallbacks for seasons with
+      # no episode thumbs (mid-backfill); fanart.jpg is untouched.
+      # Idempotent on the rclone mount: only reconverts when a source is
+      # newer than its target png (otherwise just cheap stat reads) - a
+      # wrongly-sourced existing png (older than its new source) must be
+      # deleted to trigger regeneration.
       # Best-effort: never fails the run or the stall accounting below.
       ensure_posters() {
         show="$TV/$1"
@@ -946,20 +953,75 @@ let
             echo "  poster: conversion failed for $src"
           fi
         }
-        # series poster
-        if [ -f "$show/poster.jpg" ] && [ "$show/poster.jpg" -nt "$show/folder.png" ]; then
+        # print the episode-1 thumbnail (lexically smallest sNN.e* thumb) of
+        # a season dir; empty when the season has no episode thumbs yet
+        ep1() {
+          local f best=""
+          for f in "$1"/s*.e*-thumb.jpg; do
+            if [ -e "$f" ] && { [ -z "$best" ] || [ "$f" '<' "$best" ]; }; then
+              best="$f"
+            fi
+          done
+          echo "$best"
+        }
+        for dir in "$show"/Season\ ??; do
+          [ -d "$dir" ] || continue
+          nn="''${dir##*Season }"
+          src=$(ep1 "$dir")
+          if [ -n "$src" ]; then
+            # the zero-padded dir name "Season 01" matches the s01.e... file
+            # prefix and the season01-poster.png target name
+            if [ "$src" -nt "$show/season$nn-poster.png" ]; then
+              convert "$src" "$show/season$nn-poster.png" --season "Season $((10#$nn))"
+            fi
+            if [ "$nn" = 01 ] && [ "$src" -nt "$show/folder.png" ]; then
+              convert "$src" "$show/folder.png"
+            fi
+          elif [ -f "$show/season$nn-poster.jpg" ] && [ "$show/season$nn-poster.jpg" -nt "$show/season$nn-poster.png" ]; then
+            convert "$show/season$nn-poster.jpg" "$show/season$nn-poster.png" --season "Season $((10#$nn))"
+          fi
+        done
+        # series poster fallback: the avatar, when season 1 has no ep1 thumb
+        if [ ! -f "$show/folder.png" ] && [ -f "$show/poster.jpg" ]; then
           convert "$show/poster.jpg" "$show/folder.png"
         fi
-        # season posters: derive the unpadded label from the zero-padded
-        # filename (season01-poster.jpg -> "Season 1")
-        for jpg in "$show"/season??-poster.jpg; do
-          [ -f "$jpg" ] || continue
-          png="''${jpg%.jpg}.png"
-          if [ "$jpg" -nt "$png" ]; then
-            nn="''${jpg##*season}"
-            nn="''${nn%%-*}"
-            convert "$jpg" "$png" --season "Season $((10#$nn))"
-          fi
+        return 0
+      }
+
+      # ytdl-sub's date-based episode ordering (upload-year-month-day) numbers
+      # episodes as YYMMDD plus a 2-digit within-day sequence (16082701), so
+      # Jellyfin displays that instead of "episode 1". Rewrite every episode
+      # NFO's <episode> to its sequential position within its season, sorted
+      # by that code (for playlist-index shows, e000001-style, this is a
+      # no-op). The date-coded filenames stay: they remain sortable, and
+      # renaming them would churn Jellyfin items and the download archive.
+      # Runs after ytdl-sub each pass (it regenerates NFOs with date codes
+      # whenever it processes an episode) and self-heals the numbering shift
+      # when a late episode lands mid-season. Best-effort like the others.
+      renumber_season() {
+        dir="$1"
+        n=0
+        while IFS='|' read -r code nfo; do
+          n=$((n + 1))
+          grep -qF "<episode>$n</episode>" "$nfo" || {
+            sed -i "s|<episode>[0-9]*</episode>|<episode>$n</episode>|" "$nfo"
+            echo "  renumber: ''${nfo##*/} -> $n"
+          }
+        done < <(
+          for nfo in "$dir"/s*.e*.nfo; do
+            [ -e "$nfo" ] || continue
+            base="''${nfo##*/}"
+            code="''${base%% - *}"
+            code="''${code#*.e}"
+            printf '%s|%s\n' "$code" "$nfo"
+          done | sort -t'|' -k1,1
+        )
+        return 0
+      }
+      renumber_show() {
+        for dir in "$TV/$1"/Season\ ??; do
+          [ -d "$dir" ] || continue
+          renumber_season "$dir"
         done
         return 0
       }
@@ -977,7 +1039,9 @@ let
         # posters for shows that completed before this step existed (or since
         # a thumbnail changed); no-op once everything is in sync
       ${
-        lib.concatMapStrings (k: "        ensure_posters \"${k}\" || true\n") (lib.attrNames shows)
+        lib.concatMapStrings (
+          k: "        ensure_posters \"${k}\" || true\n        renumber_show \"${k}\" || true\n"
+        ) (lib.attrNames shows)
       }        echo "All episodes present, nothing to do."
         rm -f "$STATE/last-count" "$STATE/stall-streak"
         exit 0
@@ -1016,7 +1080,7 @@ let
       # accounting below runs
       ${lib.concatMapStrings (
         k:
-        "      inject_meta \"${k}\" \"${shows.${k}.channel or ""}\" \"${shows.${k}.year or ""}\" \"${shows.${k}.premiered or ""}\" \"${shows.${k}.enddate or ""}\" || true\n      ensure_posters \"${k}\" || true\n"
+        "      inject_meta \"${k}\" \"${shows.${k}.channel or ""}\" \"${shows.${k}.year or ""}\" \"${shows.${k}.premiered or ""}\" \"${shows.${k}.enddate or ""}\" || true\n      ensure_posters \"${k}\" || true\n      renumber_show \"${k}\" || true\n"
       ) (lib.attrNames shows)}
       echo "Episode status after run:"
       report_status
