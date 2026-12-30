@@ -43,11 +43,13 @@ jobs:
         id: check
         run: |
           if out=$(nix eval --raw --option accept-flake-config true \
-            .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel.drvPath 2>&1); then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          elif grep -q "does not provide attribute" <<<"$out"; then
-            echo "no config for ${{ matrix.hostname }} yet, skipping"
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            .#nixosConfigurations --apply 'a: if builtins.hasAttr "${{ matrix.hostname }}" a then "true" else "false"' 2>&1); then
+            if [[ "$out" == true ]]; then
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "no config for ${{ matrix.hostname }} yet, skipping"
+              echo "exists=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "$out" >&2
             exit 1
