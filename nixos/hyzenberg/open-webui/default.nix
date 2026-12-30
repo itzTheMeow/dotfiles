@@ -56,6 +56,7 @@ in
       OPENID_PROVIDER_URL = "${xelib.apps.pocket-id.url}/.well-known/openid-configuration";
       OAUTH_MERGE_ACCOUNTS_BY_EMAIL = "True";
       DEFAULT_USER_ROLE = "user"; # approve new users automatically
+      ENABLE_OAUTH_TOKEN_EXCHANGE = "True";
 
       # configs for openai API connections
       OPENAI_API_CONFIGS = builtins.toJSON {
