@@ -73,9 +73,7 @@ rec {
     vscode-server-fix.url = "github:nix-community/nixos-vscode-server";
 
     # my stuff
-    ios-apt = {
-      url = "git+https://forge.xela.codes/xela/ios-apt.git";
-    };
+    ios-apt.url = "git+https://forge.xela.codes/xela/ios-apt.git";
     timefinder-electron = {
       url = "git+https://forge.xela.codes/xela/timefinder-electron.git";
       inputs = {
