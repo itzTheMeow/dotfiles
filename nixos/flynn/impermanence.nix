@@ -20,7 +20,6 @@
         ".config/MongoDB Compass"
         ".config/obs-studio"
         ".config/Pinta"
-        ".config/timefinder-electron"
         ".local"
         ".mozilla"
         ".wakatime"

@@ -28,4 +28,6 @@ in
     value = "op://Private/4vy5vcmy3j7xaopmrv3ldmpama/API Keys/TimeFinder Electron";
     owner = host.username;
   };
+
+  persist.ed.home.userDirectories = [ ".config/timefinder-electron" ];
 }
