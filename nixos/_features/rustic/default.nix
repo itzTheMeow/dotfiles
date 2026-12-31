@@ -140,8 +140,14 @@ let
         };
       };
 
-      ipadpro.password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
-      ipad4.password = "op://Private/lf52yv5eevo2iy3hm5rs3bhhtu/password";
+      ipadpro = {
+        source = "/mnt/ipadpro";
+        password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
+      };
+      ipad4 = {
+        source = "/mnt/ipad4";
+        password = "op://Private/lf52yv5eevo2iy3hm5rs3bhhtu/password";
+      };
     };
   rustic = "${config.programs.rustic-backup.package}/bin/rustic";
   # same data-verification subset as the scheduled runs
