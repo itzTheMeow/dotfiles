@@ -757,6 +757,33 @@ let
         }
       ];
     };
+    "YouTube-jacksepticeye-PapersPlease" = {
+      title = "Jacksepticeye's Papers, Please";
+      genre = "Gaming";
+      expectedEpisodes = 17;
+      channel = "jacksepticeye";
+      year = "2015";
+      premiered = "2015-12-18";
+      enddate = "2019-06-16";
+      playlistItems = "1-12";
+      episodeOrdering = "upload-year-month-day";
+      seasons = [
+        {
+          name = "Papers, Please";
+          urls = [ "https://www.youtube.com/playlist?list=PLMBYlcH3smRyq8QeLOBjXtvjBldTDf4Zx" ];
+        }
+        {
+          name = "Papers, Please (Revisited)";
+          urls = [
+            "https://www.youtube.com/watch?v=G9nyuqOS74A"
+            "https://www.youtube.com/watch?v=IUurmCdL-i0"
+            "https://www.youtube.com/watch?v=2jgHf3pgTXQ"
+            "https://www.youtube.com/watch?v=o4liCKvRppE"
+            "https://www.youtube.com/watch?v=WzC0Cb4bkZw"
+          ];
+        }
+      ];
+    };
   };
   # ehrman's `apps.mullvad-exit-nodes.details.basePorts.socks5`, folded across
   # hosts via xelib.apps (same accessor trawl/degoog use on this host)
