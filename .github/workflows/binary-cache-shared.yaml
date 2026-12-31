@@ -34,6 +34,14 @@ jobs:
           sudo docker image prune -af
           df -h /
 
+      - name: Add Swap
+        run: |
+          sudo fallocate -l 12G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -m
+
       - name: Install Nix
         uses: cachix/install-nix-action@v30
 
@@ -68,7 +76,8 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         run: |
           nix build .#nixosConfigurations.${{ matrix.hostname }}.config.system.build.toplevel \
-            --print-build-logs --option accept-flake-config true
+            --print-build-logs --option accept-flake-config true \
+            --max-jobs 2 --cores 2
 
       # runs even when the build failed, so everything that *did* build gets
       # pushed to the cache and the next run doesn't rebuild it from scratch
