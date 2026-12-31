@@ -140,27 +140,8 @@ let
         };
       };
 
-      ipadpro = {
-        source = "/mnt/ipad";
-        password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
-        ignore = [
-          "/mnt/ipad/Library/Audio/Tunings"
-          "/mnt/ipad/System"
-        ];
-        /*
-          rclone = {
-            remote = "ipad:/";
-            args = {
-              "vfs-read-chunk-size" = "128M";
-              "vfs-read-chunk-size-limit" = "off";
-              "buffer-size" = "128M";
-              "transfers" = "16";
-              "checkers" = "16";
-              "sftp-concurrency" = "16";
-            };
-          };
-        */
-      };
+      ipadpro.password = "op://Private/7kaur74rgd5da4kfcabgy3ahb4/password";
+      ipad4.password = "op://Private/lf52yv5eevo2iy3hm5rs3bhhtu/password";
     };
   rustic = "${config.programs.rustic-backup.package}/bin/rustic";
   # same data-verification subset as the scheduled runs
