@@ -1,12 +1,10 @@
-diff --git a/util/pandoc.go b/util/pandoc.go
-index 6907f9849..d3a21608a 100644
 --- a/util/pandoc.go
 +++ b/util/pandoc.go
-@@ -124,6 +124,7 @@ func InitPandoc(customPandocBinPath string) {
+@@ -108,6 +108,7 @@ func GetPandocRuntime() PandocRuntime {
  }
  
- func initPandoc(customPandocBinPath string, getVersion func(string) string) {
+ func InitPandoc(customPandocBinPath string) {
 +	customPandocBinPath = "@pandoc_path@"
- 	if ContainerStd != Container {
- 		return
- 	}
+ 	initPandoc(customPandocBinPath, getPandocVer)
+ }
+ 
