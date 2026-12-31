@@ -72,10 +72,10 @@ index 1f5c43b..9c399ec 100644
 +}
 diff --git a/model/ocr_box.go b/model/ocr_box.go
 new file mode 100644
-index 0000000..d1a87a5
+index 0000000..eb343bf
 --- /dev/null
 +++ b/model/ocr_box.go
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,331 @@
 +// SiYuan - From thought to insight, with agents
 +// Copyright (c) 2020-present, b3log.org
 +//
@@ -103,6 +103,8 @@ index 0000000..d1a87a5
 +	"path/filepath"
 +	"sort"
 +	"strings"
++	"sync"
++	"time"
 +
 +	"github.com/88250/gulu"
 +	"github.com/siyuan-note/filelock"
@@ -214,6 +216,7 @@ index 0000000..d1a87a5
 +			continue
 +		}
 +		util.CleanNotExistBoxAssetsTexts(boxID)
++		listed := map[string]bool{}
 +		var relPaths []string
 +		_ = filelock.Walk(assetsDir, func(path string, d fs.DirEntry, err error) error {
 +			if nil != err || nil == d {
@@ -235,12 +238,22 @@ index 0000000..d1a87a5
 +			if util.ExistsBoxAssetText(boxID, rel) {
 +				return nil
 +			}
++			listed[rel] = true
 +			relPaths = append(relPaths, rel)
 +			return nil
 +		})
 +		if 0 < len(relPaths) {
 +			ret[boxID] = relPaths
 +		}
++		// 清理不在本轮扫描结果中的失败退避记录（资源已删除或已有 OCR 文本）
++		boxOCRRetriesLock.Lock()
++		prefix := boxOCRRetryKey(boxID, "")
++		for key := range boxOCRRetries {
++			if strings.HasPrefix(key, prefix) && !listed[key[len(prefix):]] {
++				delete(boxOCRRetries, key)
++			}
++		}
++		boxOCRRetriesLock.Unlock()
 +	}
 +	return ret
 +}
@@ -302,14 +315,69 @@ index 0000000..d1a87a5
 +	return
 +}
 +
++// 加密笔记本资源的自动 OCR 失败退避，语义与普通资源的 ocrRetry（model/ocr_retry.go）对齐：
++//   - 永久性失败（ErrPermanent/ErrUnsupportedImage）不再重试，资源密文变化（版本）后重置；
++//   - 瞬时失败退避 10 分钟。
++//
++// 仅内存态（普通资源的记录持久化到 temp/ocr-retry.json，重启后同样重新探测），
++// key 为 boxID + "\x00" + relPath；资源删除或已有文本后由 getUnOCRBoxAssets 清理。
++type boxOCRRetryEntry struct {
++	version    automaticOCRAssetVersion
++	retryAfter time.Time
++}
++
++var (
++	boxOCRRetriesLock sync.Mutex
++	boxOCRRetries     = map[string]boxOCRRetryEntry{}
++)
++
++func boxOCRRetryKey(boxID, relPath string) string {
++	return boxID + "\x00" + relPath
++}
++
++func boxOCRRetryBlocked(key string, version automaticOCRAssetVersion, now time.Time) bool {
++	boxOCRRetriesLock.Lock()
++	defer boxOCRRetriesLock.Unlock()
++	entry, ok := boxOCRRetries[key]
++	return ok && entry.version == version && (entry.retryAfter.IsZero() || now.Before(entry.retryAfter))
++}
++
++func boxOCRRetryRecord(key string, version automaticOCRAssetVersion, err error, now time.Time) {
++	entry := boxOCRRetryEntry{version: version}
++	if !errors.Is(err, ocr.ErrPermanent) && !errors.Is(err, ocr.ErrUnsupportedImage) {
++		entry.retryAfter = now.Add(10 * time.Minute)
++	}
++	boxOCRRetriesLock.Lock()
++	boxOCRRetries[key] = entry
++	boxOCRRetriesLock.Unlock()
++}
++
++func boxOCRRetryClear(key string) {
++	boxOCRRetriesLock.Lock()
++	delete(boxOCRRetries, key)
++	boxOCRRetriesLock.Unlock()
++}
++
 +// ocrBoxAssets 对给定加密笔记本的图片执行 OCR，返回处理数量；budget 为该任务本轮剩余上限。
 +func ocrBoxAssets(ctx context.Context, boxID string, relPaths []string, provider string, budget int) (processed int) {
 +	if "" == boxID || !isBoxUnlockedForAccess(boxID) {
 +		return 0
 +	}
++	now := time.Now()
 +	for _, relPath := range relPaths {
 +		if ctx.Err() != nil || budget <= processed {
 +			break
++		}
++		// 密文版本（mtime+size）不变且仍在退避期/永久失败时不重试，避免坏图在每个 OCR 周期反复解密+识别
++		key := boxOCRRetryKey(boxID, relPath)
++		var version automaticOCRAssetVersion
++		versionKnown := false
++		if info, statErr := os.Stat(util.BoxAssetFilePath(boxID, relPath)); statErr == nil {
++			version = automaticOCRAssetVersion{Modified: info.ModTime().UnixNano(), Size: info.Size()}
++			versionKnown = true
++			if boxOCRRetryBlocked(key, version, now) {
++				continue
++			}
 +		}
 +		tsv, err := ocrBoxAssetFile(ctx, boxID, relPath, provider)
 +		if err != nil {
@@ -317,7 +385,13 @@ index 0000000..d1a87a5
 +				break
 +			}
 +			logging.LogWarnf("ocr box asset [%s] failed: %s", relPath, err)
++			if versionKnown {
++				boxOCRRetryRecord(key, version, err, now)
++			}
 +			continue
++		}
++		if versionKnown {
++			boxOCRRetryClear(key)
 +		}
 +		util.SetBoxAssetText(boxID, relPath, util.GetOcrJsonText(tsv))
 +		processed++
@@ -801,10 +875,10 @@ index 3d4cdb6..ce0a297 100644
  	delete(assetsTexts, asset)
 diff --git a/util/ocr_box.go b/util/ocr_box.go
 new file mode 100644
-index 0000000..2d05442
+index 0000000..7104669
 --- /dev/null
 +++ b/util/ocr_box.go
-@@ -0,0 +1,246 @@
+@@ -0,0 +1,257 @@
 +// SiYuan - From thought to insight, with agents
 +// Copyright (c) 2020-present, b3log.org
 +//
@@ -888,9 +962,16 @@ index 0000000..2d05442
 +		texts = map[string]string{}
 +		boxAssetsTexts[boxID] = texts
 +	}
++	// map 与 changed 标记成对创建（调用方持锁），保证"已有 map 必有标记"：
++	// 锁内的原始索引与锁外对捕获指针的 Store 都不会解引用 nil。
++	if _, ok := boxAssetsTextsChanged[boxID]; !ok {
++		boxAssetsTextsChanged[boxID] = &atomic.Bool{}
++	}
 +	return texts
 +}
 +
++// boxAssetsTextsDirty 返回（必要时创建）指定 box 的 changed 标记。
++// 必须在持有 boxAssetsTextsLock 时调用。
 +func boxAssetsTextsDirty(boxID string) *atomic.Bool {
 +	dirty, ok := boxAssetsTextsChanged[boxID]
 +	if !ok {
@@ -911,11 +992,13 @@ index 0000000..2d05442
 +	}
 +	boxAssetsTextsLock.Lock()
 +	texts := boxAssetsTextsMap(boxID)
++	// 标记与 map 成对创建（见 boxAssetsTextsMap），锁外只对捕获的指针 Store
++	dirty := boxAssetsTextsChanged[boxID]
 +	oldText, ok := texts[key]
 +	texts[key] = text
 +	boxAssetsTextsLock.Unlock()
 +	if !ok || oldText != text {
-+		boxAssetsTextsDirty(boxID).Store(true)
++		dirty.Store(true)
 +	}
 +}
 +
@@ -955,7 +1038,8 @@ index 0000000..2d05442
 +	if texts, ok := boxAssetsTexts[boxID]; ok {
 +		if _, existed := texts[key]; existed {
 +			delete(texts, key)
-+			boxAssetsTextsChanged[boxID].Store(true)
++			// creator 形式（而非原始索引）：与 map 成对创建的标记保证非 nil
++			boxAssetsTextsDirty(boxID).Store(true)
 +		}
 +	}
 +	boxAssetsTextsLock.Unlock()
@@ -994,7 +1078,7 @@ index 0000000..2d05442
 +	for _, asset := range toRemoves {
 +		delete(texts, asset)
 +	}
-+	dirty := boxAssetsTextsChanged[boxID]
++	dirty := boxAssetsTextsDirty(boxID)
 +	boxAssetsTextsLock.Unlock()
 +	if 0 < len(toRemoves) {
 +		dirty.Store(true)
@@ -1013,6 +1097,7 @@ index 0000000..2d05442
 +func LoadBoxAssetsTexts(boxID string, texts map[string]string) {
 +	boxAssetsTextsLock.Lock()
 +	boxAssetsTexts[boxID] = texts
++	// 标记与 map 成对创建（见 boxAssetsTextsMap），锁外只对捕获的指针 Store
 +	dirty := boxAssetsTextsDirty(boxID)
 +	boxAssetsTextsLock.Unlock()
 +	dirty.Store(false)
