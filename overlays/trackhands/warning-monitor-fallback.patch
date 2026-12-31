@@ -1,0 +1,36 @@
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 9eacd73..9359fba 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -255,7 +255,16 @@ pub fn run() {
+                 _ => {}
+             });
+ 
+-            if let Some(monitor) = app.primary_monitor().ok().flatten() {
++            // gdk reports no primary monitor on Wayland, so this would never
++            // run there and show_warning() would silently do nothing - fall
++            // back to the first available monitor.
++            let monitor = app
++                .primary_monitor()
++                .ok()
++                .flatten()
++                .or_else(|| app.available_monitors().ok().and_then(|m| m.into_iter().next()));
++
++            if let Some(monitor) = monitor {
+                 let size = monitor.size();
+                 let scale = monitor.scale_factor();
+                 let width = size.width as f64 / scale;
+@@ -276,6 +285,13 @@ pub fn run() {
+                 #[cfg(target_os = "linux")]
+                 grant_web_permissions(&warning);
+ 
++                // position and always_on_top are ignored on Wayland; fullscreen
++                // is the only way to actually cover the screen there
++                #[cfg(target_os = "linux")]
++                if std::env::var("WAYLAND_DISPLAY").is_ok() {
++                    let _ = warning.set_fullscreen(true);
++                }
++
+                 let warning_clone = warning.clone();
+                 warning.on_window_event(move |event| {
+                     if let WindowEvent::CloseRequested { api, .. } = event {

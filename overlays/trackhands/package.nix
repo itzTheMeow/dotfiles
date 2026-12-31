@@ -65,8 +65,13 @@ stdenv.mkDerivation (finalAttrs: {
   # also unblocks the camera since startCamera() only runs after initModels();
   # diagnostic-banners surfaces init failures in the UI instead of the console
   # (release webviews have no devtools)
+  # warning-monitor-fallback: gdk has no primary monitor on Wayland, so the
+  # warning window was never created there and show_warning() silently did
+  # nothing; falls back to the first available monitor and uses real
+  # fullscreen on Wayland (position/always_on_top are ignored there)
   patches = [
     ./webkit-permission-grant.patch
+    ./warning-monitor-fallback.patch
     ./mediapipe-cpu-delegate.patch
     ./diagnostic-banners.patch
   ];
