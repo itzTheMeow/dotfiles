@@ -1,0 +1,63 @@
+diff --git a/util/path.go b/util/path.go
+index f7676b4..85db7f1 100644
+--- a/util/path.go
++++ b/util/path.go
+@@ -856,10 +856,19 @@ func isSensitivePath(p string, htmlAsset bool) bool {
+ 			}
+ 		}
+ 	}
++	workspaceDirLower := strings.ToLower(filepath.Clean(workspaceDir))
+ 	for _, homeDir := range homeDirs {
+ 		for _, name := range sensitiveHomeDotEntries {
++			matchPrefix := strings.ToLower(filepath.Join(homeDir, name))
++			// 工作空间本身位于该家目录点条目之下时（如 ~/.local/share/SiYuan），工作空间内的
++			// 路径天然携带该前缀，这是工作空间自身的落点而非凭据位置，不应据此拦截，
++			// 与 IsSensitiveWritePath 对工作空间内目标的豁免同理。工作空间内的凭据命名文件
++			// （credentials、id_ 前缀）与工作空间私有目录仍由后续规则拦截。
++			if inWorkspace && strings.HasPrefix(workspaceDirLower, matchPrefix) {
++				continue
++			}
+ 			for _, checkPath := range homeCheckPaths {
+-				if strings.HasPrefix(checkPath, strings.ToLower(filepath.Join(homeDir, name))) {
++				if strings.HasPrefix(checkPath, matchPrefix) {
+ 					return true
+ 				}
+ 			}
+diff --git a/util/path_test.go b/util/path_test.go
+index c0d1472..c9ec43d 100644
+--- a/util/path_test.go
++++ b/util/path_test.go
+@@ -501,3 +501,33 @@ func TestIsSensitivePathWorkspaceSegmentBoundaries(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// TestIsSensitivePathWorkspaceUnderHomeDotDir 工作空间本身位于家目录点条目之下时（如
++// ~/.local/share/SiYuan），工作空间内的资源路径天然携带该点条目前缀，不应被视为凭据位置，
++// 否则桌面端所有 assets 均被敏感路径检查误判为 403。
++func TestIsSensitivePathWorkspaceUnderHomeDotDir(t *testing.T) {
++	home := sensitiveTestHome()
++	origHome, origWorkspace := HomeDir, WorkspaceDir
++	HomeDir, WorkspaceDir = home, filepath.Join(home, ".local", "share", "SiYuan")
++	t.Cleanup(func() { HomeDir, WorkspaceDir = origHome, origWorkspace })
++
++	for _, rel := range []string{
++		filepath.Join("data", "assets", "image.png"),
++		filepath.Join("data", "note.md"),
++		filepath.Join("temp", "export", "document.html"),
++	} {
++		abs := filepath.Join(WorkspaceDir, rel)
++		if got := IsSensitivePath(abs); got {
++			t.Errorf("IsSensitivePath(%q) = true, want false (workspace under ~/.local)", abs)
++		}
++	}
++
++	// 工作空间外的家目录凭据仍被拦截。
++	if p := filepath.Join(home, ".ssh", "id_rsa"); !IsSensitivePath(p) {
++		t.Errorf("IsSensitivePath(%q) = false, want true (external credential)", p)
++	}
++	// 工作空间内的凭据命名文件仍被拦截。
++	if p := filepath.Join(WorkspaceDir, "data", ".ssh", "id_rsa"); !IsSensitivePath(p) {
++		t.Errorf("IsSensitivePath(%q) = false, want true (in-workspace credential-named file)", p)
++	}
++}

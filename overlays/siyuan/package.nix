@@ -10,7 +10,16 @@
 #     the global plaintext ocr-texts.json; rebased onto 3.9.1's provider-registry
 #     OCR subsystem),
 #   * tesseract (eng) is wrapped into the desktop app PATH so the kernel's
-#     tesseract provider can find it (native PATH only has xdg-utils).
+#     tesseract provider can find it (native PATH only has xdg-utils),
+#   * kernel additionally carries sensitive-path-workspace-dotdir.patch —
+#     upstream 3.9.x's sensitiveHomeDotEntries guard (which includes .local)
+#     also applies to in-workspace paths, so a workspace living under a home
+#     dot-dir (ours: ~/.local/share/siyuan-data) gets every /assets request
+#     403'd ("refuse to serve sensitive file"); exempt the dot-entry match
+#     when the workspace root itself sits under it (same principle as
+#     IsSensitiveWritePath's in-workspace exemption). Rebase when bumping
+#     past 3.9.1 (PR #21857 touched the same function); fixed upstream-side,
+#     drop this together with the overlay.
 #
 # The patched kernel's tests are runnable via
 # `nix build .#nixosConfigurations.<host>.pkgs.siyuan.passthru.tests.kernel`.
@@ -124,6 +133,8 @@ stdenv.mkDerivation (finalAttrs: {
       })
       # Encrypted-notebook OCR sidecar (see file header).
       ./encrypted-notebook-ocr.patch
+      # Workspace under a home dot-dir must not trip sensitiveHomeDotEntries (see file header).
+      ./sensitive-path-workspace-dotdir.patch
     ];
 
     # Set flags and tags as per upstream's Dockerfile
