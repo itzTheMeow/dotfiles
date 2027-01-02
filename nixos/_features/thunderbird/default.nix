@@ -1,4 +1,9 @@
-{ ... }: {
+{
+  config,
+  host,
+  ...
+}:
+{
   home-manager.importUser = [
     (_: {
       programs.thunderbird = {
@@ -9,7 +14,9 @@
     })
   ];
 
-  persist.ed.home.userDirectories = [
-    ".thunderbird"
+  persist.sync.thunderbird = ".thunderbird";
+  # dont sync the profile's locks
+  systemd.tmpfiles.rules = [
+    "f ${config.persist.settings.dir}/sync/thunderbird/.stignore 0644 ${host.username} users - lock\\n.parentlock\\nparent.lock"
   ];
 }
