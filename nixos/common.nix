@@ -325,6 +325,8 @@ in
   environment.plasma6.excludePackages = with pkgs; [
     kdePackages.elisa
   ];
+  # also drop KIM suite as we use thunderbird
+  programs.kde-pim.enable = false;
 
   programs.fuse = {
     enable = true;

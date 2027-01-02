@@ -53,7 +53,6 @@
                     "org.kde.plasma.nightcolorcontrol"
                     "org.kde.kupapplet"
                     "xdg-desktop-portal-kde" # remote control icon
-                    "org.kde.merkuro.contact.applet"
                   ];
                   configs = {
                     battery.showPercentage = true;
