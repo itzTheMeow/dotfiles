@@ -126,6 +126,7 @@ in
 
   # cli
   cli_default_open_behavior = "existing_window";
+  restore_on_startup = "launchpad";
 
   # telemetry
   telemetry = {
