@@ -11,6 +11,14 @@
         profiles.default.isDefault = true;
       };
       catppuccin.thunderbird.enable = true;
+
+      # set as default mail client
+      xdg.mimeApps = {
+        defaultApplications = {
+          "x-scheme-handler/mailto" = "thunderbird.desktop";
+          "message/rfc822" = "thunderbird.desktop";
+        };
+      };
     })
   ];
 
