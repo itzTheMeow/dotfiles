@@ -2,7 +2,8 @@ rec {
   description = "My nixos config";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    #TODO: go back to stable once it has this commit
+    nixpkgs.url = "github:nixos/nixpkgs/7706dbc4e987f17b37351d01440bb88560430391";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     home-manager = {
